@@ -1,0 +1,248 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.Pages.OverviewPageView">
+
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="16">
+      <!-- Page Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Environment Overview" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock Text="Monitor your portable local web stack, services, virtual hosts, and runtimes."
+                     FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Classes="btn btn-primary" Command="{Binding StartAllServicesCommand}" IsEnabled="{Binding CanStartAll}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="play" Width="13" Height="13" Foreground="#ffffff" />
+              <TextBlock Text="Start All" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn btn-warning" Command="{Binding RestartAllServicesCommand}" IsEnabled="{Binding CanRestartAll}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="restart" Width="13" Height="13" Foreground="{StaticResource YellowBrush}" />
+              <TextBlock Text="Restart All" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn btn-danger" Command="{Binding StopAllServicesCommand}" IsEnabled="{Binding CanStopAll}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="stop" Width="13" Height="13" Foreground="{StaticResource DangerBrush}" />
+              <TextBlock Text="Stop All" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding RescanAllCommand}" IsEnabled="{Binding !IsRescanning}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="refresh" Width="13" Height="13" />
+              <TextBlock Text="Rescan" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- 4 KPI Cards -->
+      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+        <!-- Services KPI -->
+        <Button Grid.Column="0" Classes="btn" Padding="14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="{StaticResource BgPanelBrush}" Command="{Binding NavigateCommand}" CommandParameter="Services">
+          <StackPanel Spacing="5">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="CORE SERVICES" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <ctrl:HugeIcon Grid.Column="1" IconName="server" Width="14" Height="14" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="{Binding ServicesKpiText}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding ActiveWebServerSummary}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+
+        <!-- Sites KPI -->
+        <Button Grid.Column="1" Classes="btn" Padding="14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="{StaticResource BgPanelBrush}" Command="{Binding NavigateCommand}" CommandParameter="Sites">
+          <StackPanel Spacing="5">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="VIRTUAL HOSTS" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <ctrl:HugeIcon Grid.Column="1" IconName="globe" Width="14" Height="14" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="{Binding SitesCount, StringFormat='{}{0} Site(s)'}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding TldDisplay}" FontSize="11" Foreground="{StaticResource AccentBlueBrush}" />
+          </StackPanel>
+        </Button>
+
+        <!-- Local SSL KPI -->
+        <Button Grid.Column="2" Classes="btn" Padding="14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="{StaticResource BgPanelBrush}" Command="{Binding NavigateCommand}" CommandParameter="Sites">
+          <StackPanel Spacing="5">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="LOCAL HTTPS CA" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <ctrl:HugeIcon Grid.Column="1" IconName="shield-check" Width="14" Height="14" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"
+                             IsVisible="{Binding SslStatus.FullyTrusted}" />
+              <ctrl:HugeIcon Grid.Column="1" IconName="shield-alert" Width="14" Height="14" Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                             IsVisible="{Binding !SslStatus.FullyTrusted}" />
+            </Grid>
+            <TextBlock Text="Trusted" FontSize="18" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"
+                       IsVisible="{Binding SslStatus.FullyTrusted}" />
+            <TextBlock Text="Untrusted" FontSize="18" FontWeight="Bold" Foreground="{StaticResource WarningBrush}"
+                       IsVisible="{Binding !SslStatus.FullyTrusted}" />
+            <TextBlock Text="{Binding SslStatus.CertCount, StringFormat='{}{0} cert(s) issued'}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+          </StackPanel>
+        </Button>
+
+        <!-- Runtimes KPI -->
+        <Button Grid.Column="3" Classes="btn" Padding="14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="{StaticResource BgPanelBrush}" Command="{Binding NavigateCommand}" CommandParameter="Runtimes">
+          <StackPanel Spacing="5">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="ACTIVE RUNTIMES" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <ctrl:HugeIcon Grid.Column="1" IconName="cpu" Width="14" Height="14" Foreground="{StaticResource PurpleBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="{Binding ActivePhpSummary}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding ActiveNodeSummary}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- 2-Column Workspace -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <!-- Left: Quick Service Controls -->
+        <Border Grid.Column="0" Classes="card">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Active Stack Services" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="btn btn-ghost btn-sm" Command="{Binding NavigateCommand}" CommandParameter="Services">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="Manage All" Foreground="{StaticResource AccentBlueBrush}" />
+                  <ctrl:HugeIcon IconName="arrow-up-right" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Services}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="subcard" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                      <Border Width="8" Height="8" CornerRadius="99" VerticalAlignment="Center"
+                              Background="{Binding StateColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock FontSize="10.5" Foreground="{StaticResource TextMutedBrush}">
+                          <Run Text="{Binding VersionDisplay}" /><Run Text=" · " /><Run Text="{Binding PortLabel}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Button Classes="btn btn-primary btn-sm" IsVisible="{Binding !IsRunning}" IsEnabled="{Binding CanStart}"
+                                Command="{Binding $parent[UserControl].DataContext.StartServiceCommand}" CommandParameter="{Binding Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ctrl:HugeIcon IconName="play" Width="11" Height="11" Foreground="#ffffff" />
+                            <TextBlock Text="Start" />
+                          </StackPanel>
+                        </Button>
+                        <Button Classes="btn btn-danger btn-sm" IsVisible="{Binding IsRunning}" IsEnabled="{Binding CanStop}"
+                                Command="{Binding $parent[UserControl].DataContext.StopServiceCommand}" CommandParameter="{Binding Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ctrl:HugeIcon IconName="stop" Width="11" Height="11" Foreground="{StaticResource DangerBrush}" />
+                            <TextBlock Text="Stop" />
+                          </StackPanel>
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Right: Active Sites & Quick Tools -->
+        <StackPanel Grid.Column="1" Spacing="12">
+          <!-- Quick Tools -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Quick Tools" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+              <WrapPanel Orientation="Horizontal">
+                <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenTerminalCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:HugeIcon IconName="terminal" Width="13" Height="13" Foreground="{StaticResource AccentBlueBrush}" />
+                    <TextBlock Text="Terminal" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenAdminerCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:HugeIcon IconName="database" Width="13" Height="13" Foreground="{StaticResource SuccessBrush}" />
+                    <TextBlock Text="Adminer DB" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenMailpitUiCommand}" IsEnabled="{Binding MailpitRunning}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:HugeIcon IconName="mail" Width="13" Height="13" Foreground="{StaticResource YellowBrush}" />
+                    <TextBlock Text="Mailpit UI" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenWwwFolderCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:HugeIcon IconName="folder" Width="13" Height="13" />
+                    <TextBlock Text="Open www" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenStackModalCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctrl:HugeIcon IconName="layers" Width="13" Height="13" Foreground="{StaticResource PurpleBrush}" />
+                    <TextBlock Text="Choose Services" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Local Virtual Hosts -->
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Local Sites" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="btn btn-ghost btn-sm" Command="{Binding NavigateCommand}" CommandParameter="Sites">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="View All" Foreground="{StaticResource AccentBlueBrush}" />
+                    <ctrl:HugeIcon IconName="arrow-up-right" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+
+              <TextBlock Text="No project folders found in www/ yet. Create a folder or link an external project in Sites."
+                         FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
+                         IsVisible="{Binding SitesCount, Converter={x:Static conv:UiConverters.IntZeroToBool}}" />
+
+              <ItemsControl ItemsSource="{Binding Sites}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="subcard" Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Domain}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                            <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource BgHoverBrush}">
+                              <TextBlock Text="{Binding Framework}" FontSize="9.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Text="{Binding FolderPath}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="btn btn-sm" VerticalAlignment="Center"
+                                Command="{Binding $parent[UserControl].DataContext.OpenUrlCommand}" CommandParameter="{Binding PreferredUrl}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding SslBadgeText}" Foreground="{Binding SslColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" />
+                            <ctrl:HugeIcon IconName="external-link" Width="11" Height="11" />
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.Pages.RuntimesPageView">
+
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="14">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Runtimes &amp; Portable PATH" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+        <TextBlock Text="Switch active CLI runtimes, launch isolated portable shells, and toggle per-runtime Windows User PATH entries."
+                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+      </StackPanel>
+
+      <!-- Runtime Switcher Grid -->
+      <ItemsControl ItemsSource="{Binding Runtimes}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="card" Margin="0,0,10,10" Padding="13">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" CornerRadius="4" Padding="7,3" VerticalAlignment="Center" Background="{StaticResource AccentSoftBrush}">
+                    <TextBlock Text="{Binding ActiveVersionBadge}" FontSize="10" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableBinaries}" SelectedItem="{Binding SelectedBinary}"
+                          IsVisible="{Binding HasBinaries}" />
+                <TextBlock Text="No installed versions found" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                           IsVisible="{Binding !HasBinaries}" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <SelectableTextBlock Text="{Binding ActiveBinDir}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="btn btn-sm" Classes.btn-success="{Binding InUserPath}"
+                          IsEnabled="{Binding HasBinaries}" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].DataContext.ToggleRuntimeUserPathCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <ctrl:HugeIcon IconName="check" Width="11" Height="11" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" IsVisible="{Binding InUserPath}" />
+                      <ctrl:HugeIcon IconName="plus" Width="11" Height="11" VerticalAlignment="Center" IsVisible="{Binding !InUserPath}" />
+                      <TextBlock Text="{Binding PathButtonText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Terminal Launcher + User PATH Row -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+        <Border Grid.Column="0" Classes="card">
+          <StackPanel Spacing="10">
+            <StackPanel Spacing="3">
+              <TextBlock Text="Portable Terminal Launcher" FontSize="13" FontWeight="SemiBold" />
+              <TextBlock Text="Opens a shell with active runtimes &amp; envstack CLI preloaded in PATH. Git Bash isolates EnvStackUI PortableGit."
+                         FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="btn btn-primary" Margin="0,0,6,6" Command="{Binding OpenTerminalCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ctrl:HugeIcon IconName="terminal" Width="13" Height="13" Foreground="#ffffff" />
+                  <TextBlock Text="Default Terminal" />
+                </StackPanel>
+              </Button>
+              <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenTerminalCommand}" CommandParameter="powershell">
+                <TextBlock Text="PowerShell" />
+              </Button>
+              <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenTerminalCommand}" CommandParameter="gitbash">
+                <TextBlock Text="Git Bash" />
+              </Button>
+              <Button Classes="btn" Margin="0,0,6,6" Command="{Binding OpenTerminalCommand}" CommandParameter="cmd">
+                <TextBlock Text="CMD" />
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Windows User PATH (Optional)" FontSize="13" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Text="{Binding UserPathCountLabel}" FontSize="10.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Text="Expose all active runtimes globally in your user environment without altering system PATH or manual entries."
+                       FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Classes="btn btn-primary" IsEnabled="{Binding !IsSyncingUserPath}" Command="{Binding SyncUserPathCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <ctrl:HugeIcon IconName="check" Width="12" Height="12" Foreground="#ffffff" />
+                  <TextBlock Text="Sync All to PATH" />
+                </StackPanel>
+              </Button>
+              <Button Classes="btn btn-danger" IsEnabled="{Binding HasManagedUserPath}" Command="{Binding ClearUserPathCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <ctrl:HugeIcon IconName="x" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+                  <TextBlock Text="Clear Managed PATH" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- External Binary Roots -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="External Binary Roots" FontSize="13" FontWeight="SemiBold" />
+              <TextBlock Text="Attach existing local folders containing php, node, apache, mysql, or other binaries."
+                         FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="btn" Command="{Binding AddExternalBinRootCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <ctrl:HugeIcon IconName="folder-add" Width="13" Height="13" />
+                <TextBlock Text="Add External Folder" />
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <TextBlock Text="No external binary roots linked." FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                     IsVisible="{Binding ExternalBinRoots.Count, Converter={x:Static conv:UiConverters.IntZeroToBool}}" />
+
+          <ItemsControl ItemsSource="{Binding ExternalBinRoots}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="subcard" Margin="0,0,0,6" Padding="10,7">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <SelectableTextBlock Text="{Binding}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="btn btn-danger btn-sm"
+                            Command="{Binding $parent[UserControl].DataContext.RemoveExternalBinRootCommand}"
+                            CommandParameter="{Binding}">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <ctrl:HugeIcon IconName="trash" Width="11" Height="11" Foreground="{StaticResource DangerBrush}" />
+                        <TextBlock Text="Remove" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

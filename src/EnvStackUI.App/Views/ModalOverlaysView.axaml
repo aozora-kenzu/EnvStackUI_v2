@@ -1,0 +1,489 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.ModalOverlaysView">
+
+  <Panel>
+    <!-- ==================== 1. CHOOSE SERVICES / STACK MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsStackModalOpen}" Padding="24">
+      <Border Classes="card" Width="560" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Choose Active Services Stack" FontSize="14.5" FontWeight="Bold" />
+              <TextBlock Text="Pick one exclusive web server (unified ports 80/443) and optional stack services." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding CloseStackModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <!-- Web Server Radio Cards -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="WEB SERVER (EXCLUSIVE)" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+              <Button Grid.Column="0" Classes="pill" Classes.active="{Binding IsDraftWebApache}" HorizontalAlignment="Stretch" Padding="10,9"
+                      Command="{Binding SelectDraftWebServerCommand}" CommandParameter="apache">
+                <TextBlock Text="Apache" HorizontalAlignment="Center" FontWeight="SemiBold" />
+              </Button>
+              <Button Grid.Column="1" Classes="pill" Classes.active="{Binding IsDraftWebNginx}" HorizontalAlignment="Stretch" Padding="10,9"
+                      Command="{Binding SelectDraftWebServerCommand}" CommandParameter="nginx">
+                <TextBlock Text="Nginx" HorizontalAlignment="Center" FontWeight="SemiBold" />
+              </Button>
+              <Button Grid.Column="2" Classes="pill" Classes.active="{Binding IsDraftWebNone}" HorizontalAlignment="Stretch" Padding="10,9"
+                      Command="{Binding SelectDraftWebServerCommand}" CommandParameter="none">
+                <TextBlock Text="None" HorizontalAlignment="Center" FontWeight="SemiBold" />
+              </Button>
+            </Grid>
+          </StackPanel>
+
+          <!-- Optional Services Multi-Select -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="OPTIONAL SERVICES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+            <ItemsControl ItemsSource="{Binding StackOptionalChoices}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="subcard" Margin="0,0,6,6" Padding="10,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                      <TextBlock Grid.Column="1" Text="{Binding VersionLabel}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <TextBlock Text="PHP FastCGI appears automatically whenever Nginx or NTS PHP requires it." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="btn" Command="{Binding CloseStackModalCommand}"><TextBlock Text="Cancel" /></Button>
+            <Button Classes="btn btn-primary" IsEnabled="{Binding !IsSavingStack}" Command="{Binding ApplyStackSelectionCommand}">
+              <TextBlock Text="Apply Stack" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 2. PHP EXTENSIONS & XDEBUG MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsPhpExtModalOpen}" Padding="24">
+      <Border Classes="card" Width="620" MaxHeight="620" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding PhpExtVersion, StringFormat='PHP {0} Extensions &amp; Xdebug'}" FontSize="14.5" FontWeight="Bold" />
+              <TextBlock Text="{Binding PhpExtIniPath}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding ClosePhpExtensionsModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <!-- Xdebug Quick Banner -->
+          <Border Grid.Row="1" Classes="subcard" Padding="10,8">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Xdebug Debugger" FontSize="12" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding PhpExtXdebugPort, StringFormat='Client host 127.0.0.1 · port {0} (auto-configured in php.ini)'}"
+                           FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="btn btn-sm" Classes.btn-success="{Binding PhpExtXdebugEnabled}"
+                      IsEnabled="{Binding PhpExtXdebugAvailable}" Command="{Binding ToggleXdebugCommand}">
+                <TextBlock Text="Toggle Xdebug" />
+              </Button>
+            </Grid>
+          </Border>
+
+          <TextBox Grid.Row="2" PlaceholderText="Filter extensions (gd, intl, curl, zip, xdebug...)" Text="{Binding PhpExtSearch}" />
+
+          <ScrollViewer Grid.Row="3" MaxHeight="340">
+            <ItemsControl ItemsSource="{Binding PhpExtensionsFiltered}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="subcard" Margin="0,0,0,5" Padding="10,6">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DllName}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <Border Grid.Column="1" CornerRadius="4" Padding="6,2" Background="{StaticResource PurpleSoftBrush}" VerticalAlignment="Center"
+                              IsVisible="{Binding IsZend}">
+                        <TextBlock Text="ZEND" FontSize="9.5" Foreground="{StaticResource PurpleBrush}" VerticalAlignment="Center" />
+                      </Border>
+                      <Button Grid.Column="2" Classes="btn btn-sm btn-success" IsVisible="{Binding Enabled}"
+                              Command="{Binding $parent[UserControl].DataContext.TogglePhpExtensionCommand}" CommandParameter="{Binding}">
+                        <TextBlock Text="Enabled" />
+                      </Button>
+                      <Button Grid.Column="2" Classes="btn btn-sm" IsVisible="{Binding !Enabled}"
+                              Command="{Binding $parent[UserControl].DataContext.TogglePhpExtensionCommand}" CommandParameter="{Binding}">
+                        <TextBlock Text="Disabled" Foreground="{StaticResource TextSecondaryBrush}" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <Grid Grid.Row="4" ColumnDefinitions="*,Auto">
+            <TextBlock Text="Restart PHP / Apache after toggling extensions." FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn" Command="{Binding ClosePhpExtensionsModalCommand}"><TextBlock Text="Close" /></Button>
+          </Grid>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- ==================== 3. CREATE DATABASE MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsCreateDbModalOpen}" Padding="24">
+      <Border Classes="card" Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding CreateDbTitle}" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding CloseCreateDbModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="New Database Name (letters, numbers, underscores; starts with letter/_)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            <TextBox Text="{Binding CreateDbName}" PlaceholderText="e.g. myapp_db" />
+          </StackPanel>
+
+          <Border CornerRadius="5" Padding="9,6" Background="{StaticResource DangerSoftBrush}"
+                  BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1"
+                  IsVisible="{Binding DbModalError, Converter={x:Static conv:UiConverters.NotEmptyToBool}}">
+            <TextBlock Text="{Binding DbModalError}" FontSize="11" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+          </Border>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Existing User Databases" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+            <Border Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8" MaxHeight="130">
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding ExistingDatabases}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border CornerRadius="4" Padding="7,3" Margin="0,0,5,5" VerticalAlignment="Center" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <TextBlock Text="{Binding}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="btn" Command="{Binding CloseCreateDbModalCommand}"><TextBlock Text="Close" /></Button>
+            <Button Classes="btn btn-primary" IsEnabled="{Binding !IsDbBusy}" Command="{Binding SubmitCreateDatabaseCommand}">
+              <TextBlock Text="Create Database" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 4. DELETE DATABASE MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsDeleteDbModalOpen}" Padding="24">
+      <Border Classes="card" Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding DeleteDbTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding CloseDeleteDbModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <TextBlock Text="Click a user database below to select it for permanent deletion. System schemas are protected."
+                     FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+          <Border Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8" MaxHeight="170">
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding ExistingDatabases}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Classes="list-item" Margin="0,0,0,3"
+                            Command="{Binding $parent[UserControl].DataContext.SelectDeleteDatabaseCommand}" CommandParameter="{Binding}">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <ctrl:HugeIcon IconName="database" Width="13" Height="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+
+          <Border CornerRadius="5" Padding="9,7" Background="{StaticResource DangerSoftBrush}"
+                  BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1"
+                  IsVisible="{Binding SelectedDeleteDbName, Converter={x:Static conv:UiConverters.NotEmptyToBool}}">
+            <TextBlock Text="{Binding SelectedDeleteDbName, StringFormat='Warning: DROP DATABASE `{0}` cannot be undone!'}"
+                       FontSize="11" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+          </Border>
+
+          <Border CornerRadius="5" Padding="9,6" Background="{StaticResource DangerSoftBrush}"
+                  BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1"
+                  IsVisible="{Binding DbModalError, Converter={x:Static conv:UiConverters.NotEmptyToBool}}">
+            <TextBlock Text="{Binding DbModalError}" FontSize="11" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+          </Border>
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="btn" Command="{Binding CloseDeleteDbModalCommand}"><TextBlock Text="Cancel" /></Button>
+            <Button Classes="btn btn-danger-solid" IsEnabled="{Binding CanConfirmDeleteDb}" Command="{Binding SubmitDeleteDatabaseCommand}">
+              <TextBlock Text="Delete Permanently" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 5. VHOST CONFIG INSPECTOR MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsVhostModalOpen}" Padding="24">
+      <Border Classes="card" Width="700" MaxHeight="600" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding VhostModalDomain, StringFormat='Virtual Host Config — {0}'}" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding CloseVhostModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+            <Button Classes="pill" Classes.active="{Binding IsVhostTabApache}" Command="{Binding SelectVhostTabCommand}" CommandParameter="apache">
+              <TextBlock Text="Apache VirtualHost" />
+            </Button>
+            <Button Classes="pill" Classes.active="{Binding IsVhostTabNginx}" Command="{Binding SelectVhostTabCommand}" CommandParameter="nginx">
+              <TextBlock Text="Nginx Server Block" />
+            </Button>
+          </StackPanel>
+
+          <Border Grid.Row="2" Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12">
+            <ScrollViewer MaxHeight="380">
+              <SelectableTextBlock Text="{Binding VhostModalActiveConf}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" />
+            </ScrollViewer>
+          </Border>
+
+          <Button Grid.Row="3" Classes="btn" HorizontalAlignment="Right" Command="{Binding CloseVhostModalCommand}">
+            <TextBlock Text="Close" />
+          </Button>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- ==================== 6. CUSTOM ARCHIVE / URL INSTALLER MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsCustomArchiveModalOpen}" Padding="24">
+      <Border Classes="card" Width="540" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Install Custom Archive or URL" FontSize="14.5" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn btn-ghost btn-icon" Command="{Binding CloseCustomArchiveModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Classes="pill" Classes.active="{Binding !CustomArchiveIsLocalFile}" Command="{Binding SetCustomArchiveModeCommand}" CommandParameter="url">
+              <TextBlock Text="Direct Download URL" />
+            </Button>
+            <Button Classes="pill" Classes.active="{Binding CustomArchiveIsLocalFile}" Command="{Binding SetCustomArchiveModeCommand}" CommandParameter="file">
+              <TextBlock Text="Local Archive File (.zip / .tar.gz / .7z)" />
+            </Button>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="180,*" ColumnSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Target Category" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding CustomArchiveKinds}" SelectedItem="{Binding CustomArchiveKind}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="Folder Name (optional)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding CustomArchiveVersion}" PlaceholderText="Auto-inferred from filename" />
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Archive URL or Local File Path" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBox Grid.Column="0" Text="{Binding CustomArchiveSource}" PlaceholderText="https://... or path to .zip / .tar.gz / .7z" />
+              <Button Grid.Column="1" Classes="btn" IsVisible="{Binding CustomArchiveIsLocalFile}" Command="{Binding BrowseCustomArchiveFileCommand}">
+                <TextBlock Text="Browse" />
+              </Button>
+            </Grid>
+          </StackPanel>
+
+          <TextBlock Text="{Binding CustomProgressText}" FontSize="11" Foreground="{StaticResource AccentBlueBrush}"
+                     IsVisible="{Binding CustomProgressText, Converter={x:Static conv:UiConverters.NotEmptyToBool}}" />
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="btn" Command="{Binding CloseCustomArchiveModalCommand}"><TextBlock Text="Cancel" /></Button>
+            <Button Classes="btn btn-primary" IsEnabled="{Binding !IsInstallingCustom}" Command="{Binding SubmitCustomArchiveCommand}">
+              <TextBlock Text="Install Package" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 7. COMMAND PALETTE (Ctrl+K) ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsPaletteOpen}" Padding="24,64,24,24">
+      <Border Classes="card" Width="560" VerticalAlignment="Top" HorizontalAlignment="Center" Padding="0">
+        <StackPanel>
+          <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,10">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <ctrl:HugeIcon IconName="search" Width="15" Height="15" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Name="PaletteSearchInput" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="22"
+                       PlaceholderText="Type a command, page, or site domain..." Text="{Binding PaletteQuery}" />
+              <Border Grid.Column="2" CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                <TextBlock Text="ESC" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+          </Border>
+
+          <ScrollViewer MaxHeight="340" Padding="6">
+            <ItemsControl ItemsSource="{Binding FilteredPaletteItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Classes="list-item" Margin="0,0,0,2"
+                          Command="{Binding $parent[UserControl].DataContext.RunPaletteCommandCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                      <ctrl:HugeIcon IconName="{Binding IconName}" Width="14" Height="14" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Hint}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                                   IsVisible="{Binding Hint, Converter={x:Static conv:UiConverters.NotEmptyToBool}}" />
+                        <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource BgDarkerBrush}">
+                          <TextBlock Text="{Binding Category}" FontSize="9.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </Border>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 8. CUSTOM CONFIRM MODAL (ZERO OS MESSAGEBOX) ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsConfirmModalOpen}" Padding="24">
+      <Border Classes="card" Width="450" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="18">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding ConfirmTitle}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock Text="{Binding ConfirmMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+            <Button Classes="btn" Command="{Binding CancelConfirmModalCommand}"><TextBlock Text="Cancel" /></Button>
+            <Button Classes="btn btn-danger-solid" IsVisible="{Binding ConfirmIsDanger}" Command="{Binding AcceptConfirmModalCommand}">
+              <TextBlock Text="{Binding ConfirmActionText}" />
+            </Button>
+            <Button Classes="btn btn-primary" IsVisible="{Binding !ConfirmIsDanger}" Command="{Binding AcceptConfirmModalCommand}">
+              <TextBlock Text="{Binding ConfirmActionText}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- ==================== 9. ABOUT & SELF-UPDATER MODAL ==================== -->
+    <Border Background="{StaticResource ModalBackdropBrush}" IsVisible="{Binding IsAboutModalOpen}" Padding="24">
+      <Border Classes="card" Width="580" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="20">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Border CornerRadius="8" ClipToBounds="True" Width="48" Height="48">
+              <Image Source="avares://EnvStackUI/Assets/appicon.png" Width="48" Height="48" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="{Binding AppVersion, StringFormat='EnvStackUI v{0}'}" FontSize="16" FontWeight="Bold" />
+              <TextBlock Text="Portable Local Web Stack &amp; Multi-Runtime Manager (.NET 10 + Avalonia UI 12)"
+                         FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="btn btn-ghost btn-icon" VerticalAlignment="Top" Command="{Binding CloseAboutModalCommand}">
+              <ctrl:HugeIcon IconName="x" Width="14" Height="14" />
+            </Button>
+          </Grid>
+
+          <!-- Developer Metadata (tanpa garis bawah sesuai AGENTS.md) -->
+          <Border Classes="subcard" Padding="12">
+            <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5">
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="Developer" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Text="Aozora Kenzu (AKZ Team)" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Email" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <Button Grid.Row="1" Grid.Column="1" Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="mailto:aozora@botsec.dev">
+                <TextBlock Text="aozora@botsec.dev" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+              </Button>
+
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="Website" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <Button Grid.Row="2" Grid.Column="1" Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://botsec.dev">
+                <TextBlock Text="https://botsec.dev" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+              </Button>
+
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Telegram" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <Button Grid.Row="3" Grid.Column="1" Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://t.me/AozoraKZ">
+                <TextBlock Text="https://t.me/AozoraKZ" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+              </Button>
+
+              <TextBlock Grid.Row="4" Grid.Column="0" Text="GitHub" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <Button Grid.Row="4" Grid.Column="1" Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/aozora-kenzu/EnvStackUI_v2">
+                <TextBlock Text="https://github.com/aozora-kenzu/EnvStackUI_v2" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+              </Button>
+
+              <TextBlock Grid.Row="5" Grid.Column="0" Text="Portable Root" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <SelectableTextBlock Grid.Row="5" Grid.Column="1" Text="{Binding RootDir}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <!-- Self-Updater Section -->
+          <Border Classes="subcard" Padding="12">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding UpdateStatusLine}" FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                  <Button Classes="btn btn-sm" IsEnabled="{Binding !IsCheckingUpdate}" Command="{Binding CheckForUpdatesCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <ctrl:HugeIcon IconName="refresh" Width="11" Height="11" />
+                      <TextBlock Text="Check Updates" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="btn btn-primary btn-sm" IsVisible="{Binding CanInstallUpdate}" Command="{Binding InstallAndRestartUpdateCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <ctrl:HugeIcon IconName="download" Width="11" Height="11" Foreground="#ffffff" />
+                      <TextBlock Text="Update &amp; Restart" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Spacing="4" IsVisible="{Binding IsDownloadingUpdate}">
+                <ProgressBar Value="{Binding UpdateProgressPercent}" Maximum="100" />
+                <TextBlock Text="{Binding UpdateProgressDetail}" FontSize="10.5" Foreground="{StaticResource AccentBlueBrush}" />
+              </StackPanel>
+
+              <TextBlock Text="{Binding UpdateError}" FontSize="11" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap"
+                         IsVisible="{Binding UpdateError, Converter={x:Static conv:UiConverters.NotEmptyToBool}}" />
+            </StackPanel>
+          </Border>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="MIT License · Copyright (c) 2026 Aozora Kenzu / AKZ Team" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn" Command="{Binding CloseAboutModalCommand}"><TextBlock Text="Close" /></Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Panel>
+</UserControl>

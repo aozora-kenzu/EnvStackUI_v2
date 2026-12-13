@@ -1,0 +1,190 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             x:Class="EnvStackUI.App.Views.Pages.SettingsPageView">
+
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="14">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Settings" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock Text="Portable configuration saved in data/envstack.json (zero Windows Registry, zero AppData)."
+                     FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="btn btn-primary" VerticalAlignment="Center" Command="{Binding SaveSettingsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ctrl:HugeIcon IconName="save" Width="13" Height="13" Foreground="#ffffff" />
+            <TextBlock Text="Save Settings" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- Display & Font Scale -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Display &amp; Typography" FontSize="13" FontWeight="SemiBold" />
+          <Grid ColumnDefinitions="240,*" ColumnSpacing="14">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Font Scale (IoskeleyMono)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding FontScaleOptions}" SelectedItem="{Binding DraftFontScale}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <Border Grid.Column="1" Classes="subcard" VerticalAlignment="Bottom">
+              <TextBlock Text="Theme: Strict GitHub Dark (#0d1117 / #161b22) · Font: Embedded IoskeleyMono · Synced to Adminer CSS"
+                         FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </Border>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- General & Document Root -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="General &amp; Document Root" FontSize="13" FontWeight="SemiBold" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Document Root (www) — leave blank for default portable ./www" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+              <TextBox Grid.Column="0" Text="{Binding DraftWwwRoot}" PlaceholderText="{Binding ActiveWwwRoot}" />
+              <Button Grid.Column="1" Classes="btn" Command="{Binding BrowseWwwRootCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <ctrl:HugeIcon IconName="folder" Width="12" Height="12" />
+                  <TextBlock Text="Browse" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="2" Classes="btn" Command="{Binding ResetWwwRootCommand}">
+                <TextBlock Text="Reset Default" />
+              </Button>
+            </Grid>
+          </StackPanel>
+          <CheckBox Content="Minimize to System Tray instead of quitting on window close" IsChecked="{Binding DraftMinimizeToTray}" />
+          <CheckBox Content="Start active service stack automatically on launch" IsChecked="{Binding DraftStartOnLaunch}" />
+          <CheckBox Content="Show floating desktop notification popup when Mailpit catches new email" IsChecked="{Binding DraftMailpitNotifications}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Virtual Hosts & Local SSL -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Virtual Hosts &amp; Local SSL" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="btn btn-warning btn-sm" Command="{Binding RequestRegenerateRootCaCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <ctrl:HugeIcon IconName="shield-alert" Width="12" Height="12" Foreground="{StaticResource YellowBrush}" />
+                <TextBlock Text="Regenerate Root CA" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <StackPanel Spacing="4" MaxWidth="240" HorizontalAlignment="Left">
+            <TextBlock Text="Local TLD (e.g. test, local, localhost)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            <TextBox Text="{Binding DraftTld}" PlaceholderText="test" />
+          </StackPanel>
+          <CheckBox Content="Auto-generate Nginx &amp; Apache virtual host configs when www/ changes" IsChecked="{Binding DraftAutoVhost}" />
+          <CheckBox Content="Auto-issue local HTTPS certificates signed by EnvStackUI Local Dev CA" IsChecked="{Binding DraftAutoSsl}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Service Ports -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Service Ports" FontSize="13" FontWeight="SemiBold" />
+          <UniformGrid Columns="4" Rows="2">
+            <StackPanel Margin="0,0,8,8" Spacing="4">
+              <TextBlock Text="Web HTTP (Unified)" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftWebHttpPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,8" Spacing="4">
+              <TextBlock Text="Web HTTPS (Unified)" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftWebHttpsPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,8" Spacing="4">
+              <TextBlock Text="PHP FastCGI" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftPhpCgiPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,0,8" Spacing="4">
+              <TextBlock Text="MariaDB / MySQL" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftMysqlPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0" Spacing="4">
+              <TextBlock Text="PostgreSQL" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftPostgresPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0" Spacing="4">
+              <TextBlock Text="Redis" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftRedisPort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0" Spacing="4">
+              <TextBlock Text="Mailpit Web UI" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftMailpitHttpPort}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Mailpit SMTP" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftMailpitSmtpPort}" />
+            </StackPanel>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+
+      <!-- Terminal, DB Client & Updates -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+        <Border Grid.Column="0" Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Terminal &amp; External DB Client" FontSize="13" FontWeight="SemiBold" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Default Terminal Profile" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding TerminalProfileOptions}" SelectedItem="{Binding DraftTerminalProfile}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="External DB Client Executable (optional)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBox Grid.Column="0" Text="{Binding DraftDbClientPath}" PlaceholderText="Auto-detect HeidiSQL / DBeaver / TablePlus" />
+                <Button Grid.Column="1" Classes="btn" Command="{Binding BrowseDbClientCommand}">
+                  <TextBlock Text="Browse" />
+                </Button>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Updates &amp; GitHub Repository" FontSize="13" FontWeight="SemiBold" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="GitHub Repository (owner/repo)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+              <TextBox Text="{Binding DraftGitHubRepo}" />
+            </StackPanel>
+            <CheckBox Content="Automatically check for updates on startup" IsChecked="{Binding DraftAutoCheckUpdates}" />
+            <Button Classes="btn" HorizontalAlignment="Left" Command="{Binding OpenAboutModalCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ctrl:HugeIcon IconName="info" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                <TextBlock Text="Open About &amp; Updater" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Built-in CLI & AI MCP Server -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Built-in CLI &amp; AI MCP Server (stdio JSON-RPC)" FontSize="13" FontWeight="SemiBold" />
+              <TextBlock Text="Connect AI coding agents directly to inspect services, sites, databases, logs, and Mailpit emails."
+                         FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="btn" Command="{Binding CopyMcpSnippetCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <ctrl:HugeIcon IconName="copy" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                <TextBlock Text="Copy MCP JSON" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <Border Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}"
+                  BorderThickness="1" CornerRadius="5" Padding="10">
+            <SelectableTextBlock Text="{Binding McpConfigSnippet}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

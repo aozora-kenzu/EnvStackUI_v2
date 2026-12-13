@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.Pages.ServicesPageView">
+
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="14">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Core Services" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock Text="Choose your active web server stack, switch versions, manage PHP extensions, and create or drop databases."
+                     FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Classes="btn btn-primary" Command="{Binding OpenStackModalCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="layers" Width="13" Height="13" Foreground="#ffffff" />
+              <TextBlock Text="Choose Services" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding AddExternalBinRootCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="folder-add" Width="13" Height="13" />
+              <TextBlock Text="Link Binary Root" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding NavigateCommand}" CommandParameter="Packages">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="package" Width="13" Height="13" />
+              <TextBlock Text="Packages" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding RescanAllCommand}" IsEnabled="{Binding !IsRescanning}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="refresh" Width="13" Height="13" />
+              <TextBlock Text="Rescan" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Service List -->
+      <ItemsControl ItemsSource="{Binding Services}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="card" Margin="0,0,0,10" Padding="14,12">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                  <!-- Status Indicator -->
+                  <Border Width="10" Height="10" CornerRadius="99" VerticalAlignment="Center"
+                          Background="{Binding StateColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" />
+
+                  <!-- Title + Metadata -->
+                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Label}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                      <Border CornerRadius="4" Padding="7,2" VerticalAlignment="Center"
+                              Background="{StaticResource BgDarkerBrush}"
+                              BorderBrush="{Binding StateColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" BorderThickness="1">
+                        <TextBlock Text="{Binding StateBadgeText}" FontSize="9.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{Binding StateColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" />
+                      </Border>
+                      <TextBlock Text="{Binding PortLabel}" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding PidDisplay}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                                 IsVisible="{Binding PidDisplay, Converter={x:Static conv:UiConverters.NotEmptyToBool}}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding VersionDisplay}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                  </StackPanel>
+
+                  <!-- Version Picker / Link Button -->
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <ComboBox Width="210" ItemsSource="{Binding AvailableBinaries}" SelectedItem="{Binding SelectedBinary}"
+                              IsVisible="{Binding HasMultipleOrAnyBinaries}" ToolTip.Tip="Active binary version" />
+                    <Button Classes="btn btn-sm"
+                            Command="{Binding $parent[UserControl].DataContext.LinkServiceBinaryFolderCommand}"
+                            CommandParameter="{Binding Id}"
+                            ToolTip.Tip="Link existing local binary folder">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <ctrl:HugeIcon IconName="folder-add" Width="12" Height="12" />
+                        <TextBlock Text="Link Folder" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+
+                  <!-- Start / Restart / Stop Controls -->
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="btn btn-primary" IsVisible="{Binding !IsRunning}" IsEnabled="{Binding CanStart}"
+                            Command="{Binding $parent[UserControl].DataContext.StartServiceCommand}" CommandParameter="{Binding Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ctrl:HugeIcon IconName="play" Width="12" Height="12" Foreground="#ffffff" />
+                        <TextBlock Text="Start" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="btn btn-warning" IsVisible="{Binding IsRunning}" IsEnabled="{Binding CanRestart}"
+                            Command="{Binding $parent[UserControl].DataContext.RestartServiceCommand}" CommandParameter="{Binding Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ctrl:HugeIcon IconName="restart" Width="12" Height="12" Foreground="{StaticResource YellowBrush}" />
+                        <TextBlock Text="Restart" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="btn btn-danger" IsVisible="{Binding IsRunning}" IsEnabled="{Binding CanStop}"
+                            Command="{Binding $parent[UserControl].DataContext.StopServiceCommand}" CommandParameter="{Binding Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ctrl:HugeIcon IconName="stop" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+                        <TextBlock Text="Stop" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+
+                <!-- Contextual Tool Actions per Service -->
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsPhp}">
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.OpenPhpExtensionsModalCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="puzzle" Width="12" Height="12" Foreground="{StaticResource PurpleBrush}" />
+                      <TextBlock Text="PHP Extensions &amp; Xdebug" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsDatabase}">
+                  <Button Classes="btn btn-sm"
+                          Command="{Binding $parent[UserControl].DataContext.OpenCreateDbModalCommand}" CommandParameter="{Binding Id}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="database-add" Width="12" Height="12" Foreground="{StaticResource SuccessBrush}" />
+                      <TextBlock Text="Create Database" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="btn btn-danger btn-sm"
+                          Command="{Binding $parent[UserControl].DataContext.OpenDeleteDbModalCommand}" CommandParameter="{Binding Id}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="trash" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+                      <TextBlock Text="Delete Database" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.OpenAdminerCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="database" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                      <TextBlock Text="Open Adminer" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.LaunchDbClientCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="external-link" Width="12" Height="12" />
+                      <TextBlock Text="External DB Client" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsMailpit}">
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.OpenMailpitUiCommand}"
+                          IsEnabled="{Binding IsRunning}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="mail" Width="12" Height="12" Foreground="{StaticResource YellowBrush}" />
+                      <TextBlock Text="Open Mailpit Web UI" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsWebServer}">
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.OpenUrlCommand}"
+                          CommandParameter="http://localhost" IsEnabled="{Binding IsRunning}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="globe" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                      <TextBlock Text="Open http://localhost" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="btn btn-sm" Command="{Binding $parent[UserControl].DataContext.OpenPhpExtensionsModalCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <ctrl:HugeIcon IconName="puzzle" Width="12" Height="12" Foreground="{StaticResource PurpleBrush}" />
+                      <TextBlock Text="PHP Extensions" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+
+                <!-- Last Error Box -->
+                <Border CornerRadius="5" Padding="10,7"
+                        Background="{StaticResource DangerSoftBrush}"
+                        BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1"
+                        IsVisible="{Binding LastError, Converter={x:Static conv:UiConverters.NotEmptyToBool}}">
+                  <SelectableTextBlock Text="{Binding LastError}" FontSize="11" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

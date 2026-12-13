@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.Pages.LogsPageView">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="20" RowSpacing="12">
+    <!-- Header -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Live Log Viewer" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+        <TextBlock Text="Automatic non-empty service and application logs with secret redaction, live filtering, and tailing."
+                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="btn" Command="{Binding RefreshLogsManualCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <ctrl:HugeIcon IconName="refresh" Width="13" Height="13" />
+            <TextBlock Text="Refresh" />
+          </StackPanel>
+        </Button>
+        <Button Classes="btn btn-danger" Command="{Binding ClearSelectedLogCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <ctrl:HugeIcon IconName="trash" Width="13" Height="13" Foreground="{StaticResource DangerBrush}" />
+            <TextBlock Text="Clear Log" />
+          </StackPanel>
+        </Button>
+        <Button Classes="btn" Command="{Binding OpenLogsFolderCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <ctrl:HugeIcon IconName="folder" Width="13" Height="13" />
+            <TextBlock Text="Open Logs Folder" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- Log File Tabs -->
+    <StackPanel Grid.Row="1">
+      <TextBlock Text="No non-empty log files yet. Enable 'Show empty logs' or start a service."
+                 FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                 IsVisible="{Binding VisibleLogTabs.Count, Converter={x:Static conv:UiConverters.IntZeroToBool}}" />
+      <ItemsControl ItemsSource="{Binding VisibleLogTabs}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Button Classes="pill" Classes.active="{Binding IsSelected}" Margin="0,0,6,6"
+                    Command="{Binding $parent[UserControl].DataContext.SelectLogTabCommand}"
+                    CommandParameter="{Binding Name}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SizeLabel}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- Search + Checkboxes -->
+    <Grid Grid.Row="2" ColumnDefinitions="320,*,Auto" ColumnSpacing="12">
+      <TextBox Grid.Column="0" PlaceholderText="Filter log lines..." Text="{Binding LogFilter}" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+        <TextBlock Text="{Binding LogTotalLines, StringFormat='{}{0} line(s)'}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+        <CheckBox Content="Show empty logs" IsChecked="{Binding ShowEmptyLogs}" />
+        <CheckBox Content="Auto-scroll" IsChecked="{Binding LogAutoScroll}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Log Terminal Surface -->
+    <Border Grid.Row="3" Background="{StaticResource BgDarkerBrush}"
+            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+      <ScrollViewer Name="FullLogScroll" Padding="12">
+        <SelectableTextBlock Text="{Binding FilteredLogContent}" FontSize="11.5"
+                             Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

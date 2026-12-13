@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             xmlns:conv="using:EnvStackUI.App.Converters"
+             x:Class="EnvStackUI.App.Views.Pages.SitesPageView">
+
+  <ScrollViewer Padding="20">
+    <StackPanel Spacing="14">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Virtual Hosts &amp; Local SSL" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock Text="Auto-discovered www/ sites and linked external projects with per-site PHP version pinning and local HTTPS."
+                     FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Classes="btn btn-primary" Command="{Binding LinkExternalSiteCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="folder-add" Width="13" Height="13" Foreground="#ffffff" />
+              <TextBlock Text="Link Project" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding OpenWwwFolderCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="folder" Width="13" Height="13" />
+              <TextBlock Text="Open www" />
+            </StackPanel>
+          </Button>
+          <Button Classes="btn" Command="{Binding RegenerateVhostsCommand}" IsEnabled="{Binding !IsRegeneratingVhosts}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctrl:HugeIcon IconName="refresh" Width="13" Height="13" />
+              <TextBlock Text="Regenerate Vhosts" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Hosts / Wildcard DNS & Root CA Status Strip -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+        <!-- DNS / Hosts Card -->
+        <Border Grid.Column="0" Classes="card" Padding="12,10">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <ctrl:HugeIcon IconName="radio" Width="16" Height="16" Foreground="{StaticResource SuccessBrush}"
+                           IsVisible="{Binding WildcardHealthy}" VerticalAlignment="Center" />
+            <ctrl:HugeIcon IconName="globe" Width="16" Height="16" Foreground="{StaticResource WarningBrush}"
+                           IsVisible="{Binding !WildcardHealthy}" VerticalAlignment="Center" />
+
+            <TextBlock Grid.Column="1" Text="{Binding HostsStripText}" FontSize="11.5"
+                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                        IsVisible="{Binding !IsLocalhostTld}">
+              <Button Classes="btn btn-primary btn-sm" IsVisible="{Binding ShowHostsSyncButton}"
+                      IsEnabled="{Binding !IsSyncingHosts}" Command="{Binding SyncHostsCommand}">
+                <TextBlock Text="Sync hosts" />
+              </Button>
+              <Button Classes="btn btn-sm" IsVisible="{Binding !WildcardHealthy}"
+                      IsEnabled="{Binding !IsBusyDns}" Command="{Binding EnableWildcardDnsCommand}"
+                      ToolTip.Tip="Install Windows NRPT rule &amp; start local wildcard DNS responder">
+                <TextBlock Text="Wildcard DNS" />
+              </Button>
+              <Button Classes="btn btn-danger btn-sm" IsVisible="{Binding WildcardHealthy}"
+                      IsEnabled="{Binding !IsBusyDns}" Command="{Binding DisableWildcardDnsCommand}">
+                <TextBlock Text="Disable DNS" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Local Dev CA Card -->
+        <Border Grid.Column="1" Classes="card" Padding="12,10">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <ctrl:HugeIcon IconName="shield-check" Width="16" Height="16" Foreground="{StaticResource SuccessBrush}"
+                           IsVisible="{Binding SslStatus.FullyTrusted}" VerticalAlignment="Center" />
+            <ctrl:HugeIcon IconName="shield-alert" Width="16" Height="16" Foreground="{StaticResource WarningBrush}"
+                           IsVisible="{Binding !SslStatus.FullyTrusted}" VerticalAlignment="Center" />
+
+            <TextBlock Grid.Column="1" Text="{Binding CaStripText}" FontSize="11.5"
+                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+
+            <Button Grid.Column="2" Classes="btn btn-primary btn-sm" VerticalAlignment="Center"
+                    IsVisible="{Binding !SslStatus.FullyTrusted}" IsEnabled="{Binding !IsTrustingCa}"
+                    Command="{Binding TrustRootCaCommand}">
+              <TextBlock Text="{Binding TrustCaButtonText}" />
+            </Button>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Empty State -->
+      <Border Classes="card" Padding="32"
+              IsVisible="{Binding SitesCount, Converter={x:Static conv:UiConverters.IntZeroToBool}}">
+        <StackPanel HorizontalAlignment="Center" Spacing="6">
+          <TextBlock Text="No Sites Discovered Yet" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Create a project folder inside www/ or click 'Link Project' to attach an external directory."
+                     FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding ActiveWwwRoot}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Sites Table Cards -->
+      <ItemsControl ItemsSource="{Binding Sites}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="card" Margin="0,0,0,8" Padding="14,11">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                <!-- Site Info -->
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource PurpleSoftBrush}" IsVisible="{Binding IsLinked}">
+                      <TextBlock Text="LINKED" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource PurpleBrush}" VerticalAlignment="Center" />
+                    </Border>
+                    <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource BgDarkerBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                      <TextBlock Text="{Binding Framework}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    </Border>
+                    <Border CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Background="{StaticResource BgDarkerBrush}"
+                            BorderBrush="{Binding SslColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" BorderThickness="1">
+                      <TextBlock Text="{Binding SslBadgeText}" FontSize="9.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                 Foreground="{Binding SslColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" VerticalAlignment="Center"
+                            Command="{Binding $parent[UserControl].DataContext.OpenUrlCommand}" CommandParameter="{Binding PreferredUrl}">
+                      <TextBlock Text="{Binding PreferredUrl}" FontSize="11.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                    </Button>
+                    <TextBlock Text="{Binding FolderPath}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Per-Site PHP Pin -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <ComboBox Width="178" ItemsSource="{Binding PhpOptions}" SelectedItem="{Binding SelectedPhpOption}"
+                            ToolTip.Tip="Pin PHP version for this virtual host (.envstackrc)" />
+                  <TextBlock Text="{Binding PhpPortHint}" FontSize="10.5" Foreground="{StaticResource PurpleBrush}" VerticalAlignment="Center"
+                             IsVisible="{Binding PhpPortHint, Converter={x:Static conv:UiConverters.NotEmptyToBool}}" />
+                </StackPanel>
+
+                <!-- Action Buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Button Classes="btn btn-sm" ToolTip.Tip="Open Site in Browser"
+                          Command="{Binding $parent[UserControl].DataContext.OpenUrlCommand}" CommandParameter="{Binding PreferredUrl}">
+                    <ctrl:HugeIcon IconName="external-link" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" />
+                  </Button>
+                  <Button Classes="btn btn-sm" ToolTip.Tip="Create Database for Site"
+                          Command="{Binding $parent[UserControl].DataContext.OpenCreateDbModalCommand}" CommandParameter="{Binding SuggestedDbName}">
+                    <ctrl:HugeIcon IconName="database-add" Width="12" Height="12" Foreground="{StaticResource SuccessBrush}" />
+                  </Button>
+                  <Button Classes="btn btn-sm" ToolTip.Tip="Inspect Generated Nginx / Apache Vhost Config"
+                          Command="{Binding $parent[UserControl].DataContext.InspectSiteVhostsCommand}" CommandParameter="{Binding Domain}">
+                    <ctrl:HugeIcon IconName="code" Width="12" Height="12" />
+                  </Button>
+                  <Button Classes="btn btn-sm" ToolTip.Tip="Open Portable Terminal in Project Folder"
+                          Command="{Binding $parent[UserControl].DataContext.OpenSiteTerminalCommand}" CommandParameter="{Binding FolderPath}">
+                    <ctrl:HugeIcon IconName="terminal" Width="12" Height="12" />
+                  </Button>
+                  <Button Classes="btn btn-sm" ToolTip.Tip="Open Folder in Explorer"
+                          Command="{Binding $parent[UserControl].DataContext.OpenFolderCommand}" CommandParameter="{Binding FolderPath}">
+                    <ctrl:HugeIcon IconName="folder" Width="12" Height="12" />
+                  </Button>
+                  <Button Classes="btn btn-danger btn-sm" IsVisible="{Binding IsLinked}" ToolTip.Tip="Unlink External Project"
+                          Command="{Binding $parent[UserControl].DataContext.UnlinkSiteCommand}" CommandParameter="{Binding FolderPath}">
+                    <ctrl:HugeIcon IconName="unlink" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

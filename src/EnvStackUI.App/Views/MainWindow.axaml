@@ -1,0 +1,361 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="using:EnvStackUI.App.Controls"
+        xmlns:conv="using:EnvStackUI.App.Converters"
+        xmlns:views="using:EnvStackUI.App.Views"
+        xmlns:pages="using:EnvStackUI.App.Views.Pages"
+        x:Class="EnvStackUI.App.Views.MainWindow"
+        Title="EnvStackUI — Portable Local Web Stack"
+        Icon="avares://EnvStackUI/Assets/icon.ico"
+        Width="1240"
+        Height="780"
+        MinWidth="960"
+        MinHeight="600"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        Background="{StaticResource BgBaseBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+  <!-- Custom Right-Click Context Menu -->
+  <Window.ContextMenu>
+    <ContextMenu>
+      <MenuItem Header="Command Palette (Ctrl+K)" Command="{Binding OpenCommandPaletteCommand}" />
+      <Separator />
+      <MenuItem Header="Start All Services" Command="{Binding StartAllServicesCommand}" />
+      <MenuItem Header="Restart All Services" Command="{Binding RestartAllServicesCommand}" />
+      <MenuItem Header="Stop All Services" Command="{Binding StopAllServicesCommand}" />
+      <Separator />
+      <MenuItem Header="Open Portable Terminal" Command="{Binding OpenTerminalCommand}" />
+      <MenuItem Header="Open www Folder" Command="{Binding OpenWwwFolderCommand}" />
+      <MenuItem Header="Rescan Binaries &amp; Sites" Command="{Binding RescanAllCommand}" />
+      <MenuItem Header="Toggle Live Logs Drawer (Ctrl+J)" Command="{Binding ToggleBottomLogsCommand}" />
+      <Separator />
+      <MenuItem Header="About &amp; Check Updates" Command="{Binding OpenAboutModalCommand}" />
+    </ContextMenu>
+  </Window.ContextMenu>
+
+  <Panel>
+    <!-- ==================== MAIN 4-ZONE ZED.DEV + GITHUB DARK SHELL ==================== -->
+    <Grid RowDefinitions="44,Auto,*,26">
+
+      <!-- ZONE 1: CUSTOM FRAMELESS TOPBAR (44px) -->
+      <Border Grid.Row="0" Background="{StaticResource BgPanelBrush}"
+              BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <!-- Left: Sidebar Toggle + Brand + Breadcrumb (Drag Region) -->
+          <Border Grid.Column="0" Background="Transparent" Padding="10,0" PointerPressed="OnTitleBarPointerPressed">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Button Classes="btn btn-ghost btn-icon" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="Toggle Sidebar (Ctrl+B)">
+                <ctrl:HugeIcon IconName="sidebar" Width="15" Height="15" />
+              </Button>
+
+              <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                <Border CornerRadius="5" ClipToBounds="True" Width="22" Height="22">
+                  <Image Source="avares://EnvStackUI/Assets/appicon.png" Width="22" Height="22" />
+                </Border>
+                <TextBlock Text="EnvStackUI" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+
+              <TextBlock Text="/" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding BreadcrumbGroup}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="/" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding BreadcrumbCurrent}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+
+              <Border CornerRadius="4" Padding="8,3" Margin="6,0,0,0" VerticalAlignment="Center"
+                      Background="{StaticResource BgDarkerBrush}"
+                      BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                <TextBlock Text="{Binding StackBadgeText}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- Middle-Right: Global Stack & Tool Shortcuts -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" Margin="0,0,10,0">
+            <Button Classes="btn btn-primary btn-sm" Command="{Binding StartAllServicesCommand}" IsEnabled="{Binding CanStartAll}" ToolTip.Tip="Start All Services">
+              <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <ctrl:HugeIcon IconName="play" Width="11" Height="11" Foreground="#ffffff" VerticalAlignment="Center" />
+                <TextBlock Text="Start" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="btn btn-warning btn-sm" Command="{Binding RestartAllServicesCommand}" IsEnabled="{Binding CanRestartAll}" ToolTip.Tip="Restart All Services">
+              <ctrl:HugeIcon IconName="restart" Width="12" Height="12" Foreground="{StaticResource YellowBrush}" />
+            </Button>
+            <Button Classes="btn btn-danger btn-sm" Command="{Binding StopAllServicesCommand}" IsEnabled="{Binding CanStopAll}" ToolTip.Tip="Stop All Services">
+              <ctrl:HugeIcon IconName="stop" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+            </Button>
+
+            <Border Width="1" Height="18" Background="{StaticResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
+
+            <Button Classes="btn btn-sm" Command="{Binding OpenTerminalCommand}" ToolTip.Tip="Open Portable Terminal">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <ctrl:HugeIcon IconName="terminal" Width="12" Height="12" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="Terminal" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="btn btn-sm" Command="{Binding OpenCommandPaletteCommand}" ToolTip.Tip="Command Palette (Ctrl+K)">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <ctrl:HugeIcon IconName="search" Width="12" Height="12" VerticalAlignment="Center" />
+                <TextBlock Text="Ctrl+K" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button Classes="btn btn-sm" Classes.btn-primary="{Binding BottomLogsOpen}" Command="{Binding ToggleBottomLogsCommand}" ToolTip.Tip="Toggle Live Logs Drawer (Ctrl+J)">
+              <ctrl:HugeIcon IconName="logs" Width="12" Height="12" />
+            </Button>
+
+            <Button Classes="btn btn-ghost btn-sm" Command="{Binding OpenAboutModalCommand}" ToolTip.Tip="About &amp; Updates">
+              <Panel>
+                <ctrl:HugeIcon IconName="info" Width="13" Height="13" />
+                <Border Width="7" Height="7" CornerRadius="99" Background="{StaticResource WarningBrush}"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                        IsVisible="{Binding HasUpdateAvailable}" />
+              </Panel>
+            </Button>
+          </StackPanel>
+
+          <!-- Far Right: Custom Frameless Window Controls -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <Button Classes="win-ctrl" Click="OnMinimizeClick" ToolTip.Tip="Minimize">
+              <ctrl:HugeIcon IconName="minus" Width="13" Height="13" />
+            </Button>
+            <Button Classes="win-ctrl" Click="OnMaximizeRestoreClick" ToolTip.Tip="Maximize / Restore">
+              <ctrl:HugeIcon IconName="maximize" Width="12" Height="12" />
+            </Button>
+            <Button Classes="win-ctrl win-close" Click="OnCloseClick" ToolTip.Tip="Close">
+              <ctrl:HugeIcon IconName="x" Width="13" Height="13" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- OPTIONAL IN-APP UPDATE BANNER -->
+      <Border Grid.Row="1" Background="{StaticResource WarningSoftBrush}"
+              BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="0,0,0,1"
+              Padding="14,5" IsVisible="{Binding ShowUpdateBanner}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <Border Width="8" Height="8" CornerRadius="99" Background="{StaticResource YellowBrush}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding UpdateBannerText}" FontSize="11" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="btn btn-primary btn-sm" Command="{Binding OpenAboutModalCommand}">
+            <TextBlock Text="Update" />
+          </Button>
+          <Button Grid.Column="3" Classes="btn btn-ghost btn-sm" Padding="4" Command="{Binding DismissUpdateBannerCommand}">
+            <ctrl:HugeIcon IconName="x" Width="11" Height="11" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- ZONE 2 & 3: COLLAPSIBLE SIDEBAR + WORKSPACE CANVAS & BOTTOM LOGS DRAWER -->
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
+        <!-- Left Collapsible Sidebar -->
+        <Border Grid.Column="0" Name="SidebarPanel" Width="228"
+                Background="{StaticResource BgPanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+          <Grid RowDefinitions="*,Auto">
+            <ScrollViewer Grid.Row="0" Padding="8,10">
+              <StackPanel Spacing="4">
+                <TextBlock Text="WORKSPACE" Classes="nav-group" IsVisible="{Binding !SidebarCollapsed}" />
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Overview}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Overview" ToolTip.Tip="Overview">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <ctrl:HugeIcon IconName="dashboard" Width="15" Height="15" />
+                    <TextBlock Text="Overview" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Services}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Services" ToolTip.Tip="Core Services">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ctrl:HugeIcon IconName="server" Width="15" Height="15" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Services" Margin="9,0,0,0" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                    <Border Grid.Column="2" CornerRadius="4" Padding="6,2" VerticalAlignment="Center"
+                            Background="{StaticResource SuccessSoftBrush}"
+                            IsVisible="{Binding RunningServicesCount, Converter={x:Static conv:UiConverters.IntPositiveToBool}}">
+                      <TextBlock Text="{Binding RunningServicesCount}" FontSize="10" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                    </Border>
+                  </Grid>
+                </Button>
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Sites}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Sites" ToolTip.Tip="Virtual Hosts &amp; SSL">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ctrl:HugeIcon IconName="globe" Width="15" Height="15" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Sites" Margin="9,0,0,0" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                    <Border Grid.Column="2" CornerRadius="4" Padding="6,2" VerticalAlignment="Center"
+                            Background="{StaticResource BgDarkerBrush}"
+                            IsVisible="{Binding SitesCount, Converter={x:Static conv:UiConverters.IntPositiveToBool}}">
+                      <TextBlock Text="{Binding SitesCount}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    </Border>
+                  </Grid>
+                </Button>
+
+                <TextBlock Text="ENVIRONMENT" Classes="nav-group" Margin="8,12,8,3" IsVisible="{Binding !SidebarCollapsed}" />
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Runtimes}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Runtimes" ToolTip.Tip="Runtimes &amp; PATH">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <ctrl:HugeIcon IconName="cpu" Width="15" Height="15" />
+                    <TextBlock Text="Runtimes &amp; PATH" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Packages}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Packages" ToolTip.Tip="Package Manager">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <ctrl:HugeIcon IconName="package" Width="15" Height="15" />
+                    <TextBlock Text="Packages" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <TextBlock Text="SYSTEM" Classes="nav-group" Margin="8,12,8,3" IsVisible="{Binding !SidebarCollapsed}" />
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Logs}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Logs" ToolTip.Tip="Live Logs">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <ctrl:HugeIcon IconName="logs" Width="15" Height="15" />
+                    <TextBlock Text="Logs" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="nav-item"
+                        Classes.active="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Settings}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Settings" ToolTip.Tip="Settings">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <ctrl:HugeIcon IconName="settings" Width="15" Height="15" />
+                    <TextBlock Text="Settings" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </ScrollViewer>
+
+            <!-- Sidebar Quick Footer -->
+            <Border Grid.Row="1" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="8">
+              <StackPanel Spacing="3">
+                <Button Classes="nav-item" Padding="8,5" Command="{Binding OpenAdminerCommand}" ToolTip.Tip="Open Adminer DB">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:HugeIcon IconName="database" Width="14" Height="14" Foreground="{StaticResource AccentBlueBrush}" />
+                    <TextBlock Text="Adminer DB" FontSize="11.5" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="nav-item" Padding="8,6" Command="{Binding OpenMailpitUiCommand}" IsEnabled="{Binding MailpitRunning}" ToolTip.Tip="Open Mailpit UI">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ctrl:HugeIcon IconName="mail" Width="14" Height="14" Foreground="{StaticResource YellowBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Mailpit" FontSize="11.5" Margin="8,0,0,0" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                    <Border Grid.Column="2" CornerRadius="4" Padding="6,2" VerticalAlignment="Center"
+                            Background="{StaticResource WarningSoftBrush}"
+                            IsVisible="{Binding MailpitUnread, Converter={x:Static conv:UiConverters.IntPositiveToBool}}">
+                      <TextBlock Text="{Binding MailpitUnread}" FontSize="10" Foreground="{StaticResource YellowBrush}" VerticalAlignment="Center" />
+                    </Border>
+                  </Grid>
+                </Button>
+
+                <Button Classes="nav-item" Padding="8,5" Command="{Binding OpenWwwFolderCommand}" ToolTip.Tip="Open www Directory">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:HugeIcon IconName="folder" Width="14" Height="14" />
+                    <TextBlock Text="Open www Root" FontSize="11.5" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="nav-item" Padding="8,5" Command="{Binding RescanAllCommand}" IsEnabled="{Binding !IsRescanning}" ToolTip.Tip="Rescan Binaries &amp; Sites">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ctrl:HugeIcon IconName="refresh" Width="14" Height="14" />
+                    <TextBlock Text="Rescan All" FontSize="11.5" IsVisible="{Binding !SidebarCollapsed}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Right Main Content + Collapsible Bottom Live Logs Drawer -->
+        <Grid Grid.Column="1" RowDefinitions="*,Auto" Background="{StaticResource BgBaseBrush}">
+          <Panel Grid.Row="0">
+            <pages:OverviewPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Overview}" />
+            <pages:ServicesPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Services}" />
+            <pages:SitesPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Sites}" />
+            <pages:RuntimesPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Runtimes}" />
+            <pages:PackagesPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Packages}" />
+            <pages:LogsPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Logs}" />
+            <pages:SettingsPageView IsVisible="{Binding CurrentRoute, Converter={x:Static conv:UiConverters.EqualsParam}, ConverterParameter=Settings}" />
+          </Panel>
+
+          <views:BottomLogsDrawerView Grid.Row="1" IsVisible="{Binding BottomLogsOpen}" />
+        </Grid>
+      </Grid>
+
+      <!-- ZONE 4: BOTTOM STATUS BAR (26px, #010409) -->
+      <Border Grid.Row="3" Background="{StaticResource BgDarkerBrush}"
+              BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
+              Padding="12,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Text="{Binding ActiveWebServerSummary}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="·" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <Button Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" VerticalAlignment="Center" Command="{Binding NavigateCommand}" CommandParameter="Sites">
+              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                <Border Width="6" Height="6" CornerRadius="99" Background="{StaticResource SuccessBrush}" VerticalAlignment="Center"
+                        IsVisible="{Binding SslStatus.FullyTrusted}" />
+                <Border Width="6" Height="6" CornerRadius="99" Background="{StaticResource WarningBrush}" VerticalAlignment="Center"
+                        IsVisible="{Binding !SslStatus.FullyTrusted}" />
+                <TextBlock Text="{Binding TldDisplay}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <TextBlock Text="·" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ActivePhpSummary}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="·" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ActiveNodeSummary}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Button Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" VerticalAlignment="Center"
+                    IsVisible="{Binding MailpitUnread, Converter={x:Static conv:UiConverters.IntPositiveToBool}}"
+                    Command="{Binding OpenMailpitUiCommand}">
+              <TextBlock Text="{Binding MailpitUnread, StringFormat='Mailpit: {0} unread'}" FontSize="10.5" Foreground="{StaticResource YellowBrush}" VerticalAlignment="Center" />
+            </Button>
+            <Button Classes="btn btn-ghost btn-sm" Padding="0" MinHeight="18" VerticalAlignment="Center" Command="{Binding OpenAboutModalCommand}">
+              <TextBlock Text="{Binding AppVersion, StringFormat='EnvStackUI v{0}'}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ==================== CUSTOM MODAL OVERLAYS ==================== -->
+    <views:ModalOverlaysView Name="ModalOverlays" />
+
+    <!-- ==================== IN-APP TOAST STACK (ZERO OS ALERT) ==================== -->
+    <ItemsControl ItemsSource="{Binding Toasts}"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                  Margin="0,0,16,38" MaxWidth="420">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Background="{StaticResource BgPanelBrush}"
+                  BorderBrush="{Binding AccentColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}"
+                  BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,6,0,0"
+                  BoxShadow="0 8 20 0 #88000000">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <ctrl:HugeIcon IconName="{Binding IconName}" Width="14" Height="14"
+                             Foreground="{Binding AccentColorHex, Converter={x:Static conv:UiConverters.HexToBrush}}"
+                             VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="11.5"
+                         Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="btn btn-ghost btn-sm" Padding="2" MinHeight="18"
+                      Command="{Binding $parent[Window].DataContext.DismissToastCommand}" CommandParameter="{Binding}">
+                <ctrl:HugeIcon IconName="x" Width="11" Height="11" />
+              </Button>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Panel>
+</Window>

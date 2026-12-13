@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:EnvStackUI.App.Controls"
+             x:Class="EnvStackUI.App.Views.BottomLogsDrawerView">
+
+  <Border Background="{StaticResource BgPanelBrush}"
+          BorderBrush="{StaticResource BorderBrush}"
+          BorderThickness="0,1,0,0"
+          Height="210">
+    <Grid RowDefinitions="34,*">
+      <!-- Drawer Header -->
+      <Border Grid.Row="0" Background="{StaticResource BgPanelBrush}"
+              BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+              Padding="10,0">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <ctrl:HugeIcon IconName="logs" Width="13" Height="13" Foreground="{StaticResource AccentBlueBrush}" />
+            <TextBlock Text="LIVE LOGS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <!-- Log Tabs -->
+          <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding VisibleLogTabs}" VerticalAlignment="Center">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Classes="pill" Classes.active="{Binding IsSelected}" Padding="7,2" FontSize="10.5"
+                          Command="{Binding $parent[UserControl].DataContext.SelectLogTabCommand}"
+                          CommandParameter="{Binding Name}">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding SizeLabel}" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Right Controls -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBox Width="150" MinHeight="24" Height="24" Padding="7,2" FontSize="10.5"
+                     PlaceholderText="Filter logs..." Text="{Binding LogFilter}" />
+            <Button Classes="btn btn-ghost btn-sm" Command="{Binding RefreshLogsManualCommand}" ToolTip.Tip="Refresh">
+              <ctrl:HugeIcon IconName="refresh" Width="12" Height="12" />
+            </Button>
+            <Button Classes="btn btn-ghost btn-sm" Command="{Binding ClearSelectedLogCommand}" ToolTip.Tip="Clear Log">
+              <ctrl:HugeIcon IconName="trash" Width="12" Height="12" Foreground="{StaticResource DangerBrush}" />
+            </Button>
+            <Button Classes="btn btn-ghost btn-sm" Command="{Binding ToggleBottomLogsCommand}" ToolTip.Tip="Close Drawer (Ctrl+J)">
+              <ctrl:HugeIcon IconName="x" Width="12" Height="12" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Log Stream Content -->
+      <ScrollViewer Grid.Row="1" Name="DrawerLogScroll" Background="{StaticResource BgDarkerBrush}" Padding="10,8">
+        <SelectableTextBlock Text="{Binding FilteredLogContent}"
+                             FontSize="11"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             TextWrapping="Wrap" />
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

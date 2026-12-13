@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EnvStackUI.App/EnvStackUI.App.csproj" />
+    <Project Path="src/EnvStackUI.Core/EnvStackUI.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EnvStackUI.Core.Tests/EnvStackUI.Core.Tests.csproj" />
+  </Folder>
+</Solution>
