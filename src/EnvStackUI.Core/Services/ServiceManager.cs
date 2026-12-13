@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text;
 using EnvStackUI.Core.Config;
 using EnvStackUI.Core.Monitoring;
 using EnvStackUI.Core.Scanning;
@@ -26,6 +28,8 @@ public sealed class ServiceManager : IDisposable
         public int Port { get; set; }
         public CancellationTokenSource? SupervisorCts { get; set; }
     }
+
+    private static readonly ConcurrentDictionary<string, object> LogFileLocks = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly object _sync = new();
     private readonly Dictionary<string, RunningProc> _procs = new(StringComparer.OrdinalIgnoreCase);
@@ -775,6 +779,8 @@ public sealed class ServiceManager : IDisposable
             stdoutLogPath: null,
             stderrLogPath: errLogPath);
 
+        VerifyStayAlive(proc, "MariaDB / MySQL", errLogPath, checks: 8);
+
         lock (_sync)
         {
             _procs["mysql"] = new RunningProc
@@ -851,6 +857,8 @@ public sealed class ServiceManager : IDisposable
             stdoutLogPath: logPath,
             stderrLogPath: logPath);
 
+        VerifyStayAlive(proc, "PostgreSQL", logPath, checks: 8);
+
         lock (_sync)
         {
             _procs["postgres"] = new RunningProc
@@ -880,6 +888,8 @@ public sealed class ServiceManager : IDisposable
             stdoutLogPath: logPath,
             stderrLogPath: logPath);
 
+        VerifyStayAlive(proc, "Redis", logPath, checks: 6);
+
         lock (_sync)
         {
             _procs["redis"] = new RunningProc
@@ -907,6 +917,8 @@ public sealed class ServiceManager : IDisposable
             bin.RootDir,
             stdoutLogPath: logPath,
             stderrLogPath: logPath);
+
+        VerifyStayAlive(proc, "Mailpit", logPath, checks: 6);
 
         lock (_sync)
         {
@@ -971,15 +983,17 @@ public sealed class ServiceManager : IDisposable
         var proc = Process.Start(psi)
             ?? throw new InvalidOperationException($"Failed to spawn {psi.FileName}");
 
-        var logLock = new object();
-        void AppendLine(string? target, string? line)
+        static void AppendLine(string? target, string? line)
         {
             if (target is null || line is null) return;
-            lock (logLock)
+            var fileLock = LogFileLocks.GetOrAdd(Path.GetFullPath(target), static _ => new object());
+            lock (fileLock)
             {
                 try
                 {
-                    File.AppendAllText(target, SecretProtector.RedactSecrets(line) + Environment.NewLine);
+                    var payload = Encoding.UTF8.GetBytes(SecretProtector.RedactSecrets(line) + Environment.NewLine);
+                    using var fs = new FileStream(target, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                    fs.Write(payload, 0, payload.Length);
                 }
                 catch { }
             }
@@ -999,12 +1013,20 @@ public sealed class ServiceManager : IDisposable
             Thread.Sleep(50);
             if (proc.HasExited)
             {
+                var exitCode = proc.ExitCode;
+                try { proc.Dispose(); } catch { }
+
                 var tail = string.Empty;
                 if (File.Exists(errLogPath))
                 {
                     try
                     {
-                        var lines = File.ReadAllLines(errLogPath)
+                        var logDir = Path.GetDirectoryName(errLogPath) ?? string.Empty;
+                        var logName = Path.GetFileName(errLogPath);
+                        var payload = LogService.ReadLogTail(logDir, logName, maxLines: 12);
+                        var lines = payload.Content
+                            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                            .Select(l => l.Trim())
                             .Where(l => !string.IsNullOrWhiteSpace(l))
                             .TakeLast(3);
                         tail = string.Join(" | ", lines);
@@ -1013,8 +1035,8 @@ public sealed class ServiceManager : IDisposable
                 }
 
                 var msg = string.IsNullOrEmpty(tail)
-                    ? $"{label} exited immediately (exit code {proc.ExitCode})."
-                    : $"{label} exited immediately (exit code {proc.ExitCode}): {tail}";
+                    ? $"{label} exited immediately (exit code {exitCode})."
+                    : $"{label} exited immediately (exit code {exitCode}): {tail}";
                 throw new InvalidOperationException(msg);
             }
         }
@@ -1035,7 +1057,7 @@ public sealed class ServiceManager : IDisposable
                     .FirstOrDefault(File.Exists);
                 if (admin is not null)
                 {
-                    ProcessUtilities.RunProcess(admin, ["-u", "root", "-P", entry.Port.ToString(), "--protocol=TCP", "shutdown"], binDir, 3000);
+                    ProcessUtilities.RunProcess(admin, ["-h", "127.0.0.1", "-u", "root", "-P", entry.Port.ToString(), "--protocol=TCP", "shutdown"], binDir, 3000);
                     return entry.Process?.WaitForExit(2000) ?? false;
                 }
             }
@@ -1055,7 +1077,7 @@ public sealed class ServiceManager : IDisposable
                     .FirstOrDefault(File.Exists);
                 if (cli is not null)
                 {
-                    ProcessUtilities.RunProcess(cli, ["-p", entry.Port.ToString(), "shutdown"], binDir, 3000);
+                    ProcessUtilities.RunProcess(cli, ["-h", "127.0.0.1", "-p", entry.Port.ToString(), "shutdown"], binDir, 3000);
                     return entry.Process?.WaitForExit(1500) ?? false;
                 }
             }

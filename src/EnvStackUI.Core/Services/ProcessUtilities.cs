@@ -188,9 +188,18 @@ public static class ProcessUtilities
             using var proc = Process.Start(psi);
             if (proc is null) return string.Empty;
 
-            var stdout = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(timeoutMs);
-            return stdout;
+            // Baca stdout dan stderr secara paralel agar tidak deadlock saat buffer stderr penuh
+            var outTask = proc.StandardOutput.ReadToEndAsync();
+            var errTask = proc.StandardError.ReadToEndAsync();
+
+            if (!proc.WaitForExit(timeoutMs))
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                return string.Empty;
+            }
+
+            Task.WhenAll(outTask, errTask).Wait(2000);
+            return outTask.IsCompletedSuccessfully ? outTask.Result : string.Empty;
         }
         catch
         {
@@ -231,8 +240,9 @@ public static class ProcessUtilities
             throw new TimeoutException($"Process '{Path.GetFileName(fileName)}' timed out after {timeoutMs}ms.");
         }
 
-        var stdout = outTask.GetAwaiter().GetResult();
-        var stderr = errTask.GetAwaiter().GetResult();
+        Task.WhenAll(outTask, errTask).Wait(5000);
+        var stdout = outTask.IsCompletedSuccessfully ? outTask.Result : string.Empty;
+        var stderr = errTask.IsCompletedSuccessfully ? errTask.Result : string.Empty;
         return (proc.ExitCode, stdout, stderr);
     }
 }

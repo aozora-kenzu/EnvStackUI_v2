@@ -63,7 +63,9 @@ public sealed class LogService
         {
             try
             {
-                File.AppendAllText(path, line, new UTF8Encoding(false));
+                var payload = Encoding.UTF8.GetBytes(line);
+                using var fs = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                fs.Write(payload, 0, payload.Length);
             }
             catch
             {
@@ -127,7 +129,7 @@ public sealed class LogService
         return items;
     }
 
-    public static LogTailPayload ReadLogTail(string logsDir, string name, int maxLines = 400)
+    public static LogTailPayload ReadLogTail(string logsDir, string name, int maxLines = 400, int maxTailBytes = 512 * 1024)
     {
         var safeName = Path.GetFileName(string.IsNullOrWhiteSpace(name) ? "envstack.log" : name);
         var path = Path.Combine(logsDir, safeName);
@@ -137,15 +139,32 @@ public sealed class LogService
         }
 
         string raw;
+        var truncatedHead = false;
         try
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var chunkLimit = Math.Max(4096, maxTailBytes);
+            if (fs.Length > chunkLimit)
+            {
+                // Lompat ke ekor berkas agar file log berukuran besar tidak memenuhi memori
+                fs.Seek(-chunkLimit, SeekOrigin.End);
+                truncatedHead = true;
+            }
+            using var reader = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: !truncatedHead);
             raw = reader.ReadToEnd();
         }
         catch
         {
             return new LogTailPayload { Name = safeName, Content = string.Empty, TotalLines = 0 };
+        }
+
+        if (truncatedHead)
+        {
+            var firstNl = raw.IndexOf('\n');
+            if (firstNl >= 0 && firstNl + 1 < raw.Length)
+            {
+                raw = raw[(firstNl + 1)..];
+            }
         }
 
         var lines = raw.Replace("\r\n", "\n").Split('\n');
@@ -171,7 +190,7 @@ public sealed class LogService
         var path = Path.Combine(logsDir, safeName);
         if (!File.Exists(path)) return;
 
-        using var fs = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
         fs.SetLength(0);
     }
 }

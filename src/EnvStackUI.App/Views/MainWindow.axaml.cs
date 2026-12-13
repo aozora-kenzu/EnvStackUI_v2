@@ -123,6 +123,8 @@ public sealed partial class MainWindow : Window
 
         if (!_forceExit)
         {
+            e.Cancel = true;
+            Hide();
             _vm.RequestAppExitAction?.Invoke();
         }
     }

@@ -498,7 +498,7 @@ public sealed partial class MainWindowViewModel
     private async Task BrowseCustomArchiveFileAsync()
     {
         if (PickFileAsync is null) return;
-        var file = await PickFileAsync("Select Archive File", ["zip", "gz", "tgz", "7z", "phar", "exe"]);
+        var file = await PickFileAsync("Select Archive File", ["zip", "gz", "tgz", "7z", "phar", "exe", "php"]);
         if (!string.IsNullOrWhiteSpace(file)) CustomArchiveSource = file;
     }
 

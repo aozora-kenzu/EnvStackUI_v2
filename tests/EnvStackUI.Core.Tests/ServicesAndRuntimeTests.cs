@@ -1,8 +1,11 @@
+using System.Text;
 using EnvStackUI.Core.Config;
+using EnvStackUI.Core.Monitoring;
 using EnvStackUI.Core.Packages;
 using EnvStackUI.Core.Runtime;
 using EnvStackUI.Core.Scanning;
 using EnvStackUI.Core.Services;
+using EnvStackUI.Core.Sites;
 
 namespace EnvStackUI.Core.Tests;
 
@@ -119,5 +122,86 @@ public sealed class ServicesAndRuntimeTests
         Assert.NotNull(resolved);
         Assert.Equal("portable", resolved!.Value.Item.Source);
         Assert.Equal(Path.Combine(portableGit, "git-bash.exe"), resolved.Value.BashExe);
+    }
+
+    [Fact]
+    public void TerminalLauncher_BuildPowerShellPathPrefixCommand_InjectsAndEscapesPaths()
+    {
+        var cmd = TerminalLauncher.BuildPowerShellPathPrefixCommand(
+            [@"C:\Dev's Stack\php", @"C:\EnvStack\tmp"],
+            "EnvStackUI Portable Shell");
+
+        Assert.StartsWith("$env:PATH = 'C:\\Dev''s Stack\\php;C:\\EnvStack\\tmp;' + $env:PATH;", cmd);
+        Assert.Contains("Write-Host 'EnvStackUI Portable Shell' -ForegroundColor Cyan", cmd);
+
+        var emptyCmd = TerminalLauncher.BuildPowerShellPathPrefixCommand([], "Shell");
+        Assert.Equal("Write-Host 'Shell' -ForegroundColor Cyan", emptyCmd);
+    }
+
+    [Fact]
+    public void LogService_ReadLogTail_SeeksTrailingChunkForLargeFiles()
+    {
+        using var tmp = new TestTempRoot();
+        var sb = new StringBuilder();
+        for (var i = 1; i <= 500; i++)
+        {
+            sb.Append($"[2026-12-14 00:00:00] line-{i:D4} padding-{new string('x', 40)}\n");
+        }
+        sb.Append("[2026-12-14 00:00:01] final Authorization: Bearer supersecret123456\n");
+        File.WriteAllText(Path.Combine(tmp.Paths.Logs, "big.log"), sb.ToString(), new UTF8Encoding(false));
+
+        var tail = LogService.ReadLogTail(tmp.Paths.Logs, "big.log", maxLines: 5, maxTailBytes: 4096);
+        var lines = tail.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(5, lines.Length);
+        Assert.Contains("line-0497", lines[0]);
+        Assert.Contains("line-0500", lines[3]);
+        Assert.DoesNotContain("supersecret123456", lines[4]);
+        Assert.Contains("[REDACTED]", lines[4]);
+    }
+
+    [Fact]
+    public void ProcessUtilities_RunCapture_HandlesLargeStderrWithoutDeadlockAndEnforcesTimeout()
+    {
+        // Tulis >12 KB ke stderr bersamaan dengan stdout — tidak boleh deadlock
+        var output = ProcessUtilities.RunCapture(
+            "powershell.exe",
+            "-NoProfile -Command \"1..200 | ForEach-Object { [Console]::Error.WriteLine('err-' + ('E' * 80)) }; Write-Output 'CAPTURE_OK'\"",
+            timeoutMs: 8000);
+        Assert.Contains("CAPTURE_OK", output);
+
+        // Pastikan timeout benar-benar menghentikan proses lambat
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var timedOut = ProcessUtilities.RunCapture(
+            "powershell.exe",
+            "-NoProfile -Command \"Start-Sleep -Seconds 15; Write-Output 'LATE'\"",
+            timeoutMs: 600);
+        sw.Stop();
+        Assert.Equal(string.Empty, timedOut);
+        Assert.True(sw.ElapsedMilliseconds < 5000, $"RunCapture took too long: {sw.ElapsedMilliseconds}ms");
+    }
+
+    [Fact]
+    public void HostsFileManager_CheckSyncStatus_HandlesMissingOrUnreadableGracefully()
+    {
+        using var tmp = new TestTempRoot();
+        var missingPath = Path.Combine(tmp.RootDir, "no-hosts-here");
+        var sites = new List<SiteInfo>
+        {
+            new() { Name = "app", Domain = "app.test", Path = tmp.Paths.WwwDefault, DocRoot = tmp.Paths.WwwDefault }
+        };
+
+        var statusMissing = HostsFileManager.CheckSyncStatus(sites, "test", missingPath);
+        Assert.False(statusMissing.InSync);
+        Assert.Contains("app.test", statusMissing.PendingAdd);
+
+        // Kunci file secara eksklusif (FileShare.None) -> CheckSyncStatus tidak boleh melempar exception
+        var lockedPath = Path.Combine(tmp.RootDir, "locked-hosts");
+        File.WriteAllText(lockedPath, "127.0.0.1 localhost\r\n");
+        using (new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var statusLocked = HostsFileManager.CheckSyncStatus(sites, "test", lockedPath);
+            Assert.False(statusLocked.InSync);
+            Assert.Contains("app.test", statusLocked.PendingAdd);
+        }
     }
 }

@@ -121,7 +121,7 @@ public static class DatabaseManager
         var portStr = config.Ports.Mysql.ToString();
         var (exit, stdout, stderr) = ProcessUtilities.RunProcess(
             client,
-            ["-u", "root", "-P", portStr, "--protocol=TCP", "-N", "-B", "-e", "SHOW DATABASES;"]);
+            ["-h", "127.0.0.1", "-u", "root", "-P", portStr, "--protocol=TCP", "-N", "-B", "-e", "SHOW DATABASES;"]);
 
         if (exit != 0)
         {
@@ -145,7 +145,7 @@ public static class DatabaseManager
 
         var (exit, _, stderr) = ProcessUtilities.RunProcess(
             client,
-            ["-u", "root", "-P", portStr, "--protocol=TCP", "-e", sql]);
+            ["-h", "127.0.0.1", "-u", "root", "-P", portStr, "--protocol=TCP", "-e", sql]);
 
         if (exit != 0)
         {
@@ -164,7 +164,7 @@ public static class DatabaseManager
 
         var (exit, _, stderr) = ProcessUtilities.RunProcess(
             client,
-            ["-u", "root", "-P", portStr, "--protocol=TCP", "-e", sql]);
+            ["-h", "127.0.0.1", "-u", "root", "-P", portStr, "--protocol=TCP", "-e", sql]);
 
         if (exit != 0)
         {

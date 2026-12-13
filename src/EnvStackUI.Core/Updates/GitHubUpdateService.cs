@@ -256,6 +256,10 @@ public sealed class GitHubUpdateService
         if (string.IsNullOrWhiteSpace(safeName))
             throw new ArgumentException("Invalid asset name.");
 
+        if (string.IsNullOrWhiteSpace(checksumUrl))
+            throw new InvalidOperationException(
+                "Update release is missing a SHA-256 checksum asset; refusing unverified installation.");
+
         Directory.CreateDirectory(paths.TmpUpdates);
         var isZip = safeName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         var rawDest = Path.Combine(paths.TmpUpdates, isZip ? "staged_download.zip" : "EnvStackUI.new.exe");
@@ -264,77 +268,79 @@ public sealed class GitHubUpdateService
         try { if (File.Exists(rawDest)) File.Delete(rawDest); } catch { }
         try { if (File.Exists(stagedExe)) File.Delete(stagedExe); } catch { }
 
-        using var req = new HttpRequestMessage(HttpMethod.Get, assetUrl);
-        req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-
-        var total = resp.Content.Headers.ContentLength;
-        await using (var net = await resp.Content.ReadAsStreamAsync(ct))
-        await using (var fs = File.Create(rawDest))
+        try
         {
-            var buf = new byte[65536];
-            long downloaded = 0;
-            var sw = Stopwatch.StartNew();
-            long lastEmit = -200;
+            using var req = new HttpRequestMessage(HttpMethod.Get, assetUrl);
+            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            resp.EnsureSuccessStatusCode();
 
-            while (true)
+            var total = resp.Content.Headers.ContentLength;
+            await using (var net = await resp.Content.ReadAsStreamAsync(ct))
+            await using (var fs = File.Create(rawDest))
             {
-                var n = await net.ReadAsync(buf, ct);
-                if (n <= 0) break;
-                await fs.WriteAsync(buf.AsMemory(0, n), ct);
-                downloaded += n;
-                if (sw.ElapsedMilliseconds - lastEmit >= 100)
+                var buf = new byte[65536];
+                long downloaded = 0;
+                var sw = Stopwatch.StartNew();
+                long lastEmit = -200;
+
+                while (true)
                 {
-                    var speed = (long)(downloaded / Math.Max(0.05, sw.Elapsed.TotalSeconds));
-                    ProgressChanged?.Invoke(new UpdateProgress { Stage = "downloading", Downloaded = downloaded, Total = total, SpeedBps = speed });
-                    lastEmit = sw.ElapsedMilliseconds;
-                }
-            }
-
-            if (total.HasValue && downloaded != total.Value)
-            {
-                throw new IOException($"Incomplete update download ({downloaded} of {total.Value} bytes).");
-            }
-            ProgressChanged?.Invoke(new UpdateProgress { Stage = "verifying", Downloaded = downloaded, Total = total, SpeedBps = 0 });
-        }
-
-        if (!string.IsNullOrWhiteSpace(checksumUrl))
-        {
-            try
-            {
-                using var csReq = new HttpRequestMessage(HttpMethod.Get, checksumUrl);
-                csReq.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-                using var csResp = await _http.SendAsync(csReq, ct);
-                if (csResp.IsSuccessStatusCode)
-                {
-                    var csText = await csResp.Content.ReadAsStringAsync(ct);
-                    var expected = ParseChecksumForAsset(csText, safeName);
-                    if (expected is not null)
+                    var n = await net.ReadAsync(buf, ct);
+                    if (n <= 0) break;
+                    await fs.WriteAsync(buf.AsMemory(0, n), ct);
+                    downloaded += n;
+                    if (sw.ElapsedMilliseconds - lastEmit >= 100)
                     {
-                        var actual = await Task.Run(() => ComputeSha256File(rawDest), ct);
-                        if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
-                        {
-                            try { File.Delete(rawDest); } catch { }
-                            throw new InvalidDataException($"Update SHA-256 verification failed (expected {expected}, got {actual}).");
-                        }
+                        var speed = (long)(downloaded / Math.Max(0.05, sw.Elapsed.TotalSeconds));
+                        ProgressChanged?.Invoke(new UpdateProgress { Stage = "downloading", Downloaded = downloaded, Total = total, SpeedBps = speed });
+                        lastEmit = sw.ElapsedMilliseconds;
                     }
                 }
+
+                if (total.HasValue && downloaded != total.Value)
+                {
+                    throw new IOException($"Incomplete update download ({downloaded} of {total.Value} bytes).");
+                }
+                ProgressChanged?.Invoke(new UpdateProgress { Stage = "verifying", Downloaded = downloaded, Total = total, SpeedBps = 0 });
             }
-            catch (InvalidDataException)
+
+            // Verifikasi SHA-256 wajib (fail-closed): gagalkan update jika checksum tidak bisa diunduh, tidak valid, atau tidak cocok
+            using var csReq = new HttpRequestMessage(HttpMethod.Get, checksumUrl);
+            csReq.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            using var csResp = await _http.SendAsync(csReq, ct);
+            if (!csResp.IsSuccessStatusCode)
             {
-                throw;
+                throw new InvalidDataException(
+                    $"Failed to download SHA-256 checksum file (HTTP {(int)csResp.StatusCode}); aborting update.");
             }
-            catch
+
+            var csText = await csResp.Content.ReadAsStringAsync(ct);
+            var expected = ParseChecksumForAsset(csText, safeName)
+                ?? throw new InvalidDataException($"SHA-256 checksum entry for '{safeName}' was not found or malformed.");
+
+            var actual = await Task.Run(() => ComputeSha256File(rawDest), ct);
+            if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
             {
-                // Abaikan jika gagal mengunduh file checksum opsional
+                throw new InvalidDataException($"Update SHA-256 verification failed (expected {expected}, got {actual}).");
             }
+        }
+        catch
+        {
+            try { if (File.Exists(rawDest)) File.Delete(rawDest); } catch { }
+            throw;
         }
 
         if (isZip)
         {
-            await Task.Run(() => ExtractExeFromZip(rawDest, stagedExe), ct);
-            try { File.Delete(rawDest); } catch { }
+            try
+            {
+                await Task.Run(() => ExtractExeFromZip(rawDest, stagedExe), ct);
+            }
+            finally
+            {
+                try { if (File.Exists(rawDest)) File.Delete(rawDest); } catch { }
+            }
         }
 
         try

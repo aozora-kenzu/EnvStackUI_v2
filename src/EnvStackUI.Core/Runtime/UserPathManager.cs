@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using EnvStackUI.Core.Config;
 using EnvStackUI.Core.Scanning;
 using Microsoft.Win32;
@@ -10,6 +11,31 @@ namespace EnvStackUI.Core.Runtime;
 /// </summary>
 public static class UserPathManager
 {
+    private const uint WmSettingChange = 0x001A;
+    private const uint SmtoAbortIfHung = 0x0002;
+    private static readonly nint HwndBroadcast = 0xFFFF;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint SendMessageTimeoutW(
+        nint hWnd,
+        uint msg,
+        nuint wParam,
+        string lParam,
+        uint fuFlags,
+        uint uTimeout,
+        out nuint lpdwResult);
+
+    private static void BroadcastEnvironmentChange()
+    {
+        try
+        {
+            SendMessageTimeoutW(HwndBroadcast, WmSettingChange, 0, "Environment", SmtoAbortIfHung, 1500, out _);
+        }
+        catch
+        {
+            // Abaikan jika broadcast WM_SETTINGCHANGE gagal
+        }
+    }
     public static (string JoinedPath, List<string> Added) ApplyPathUpdate(
         string rawPath,
         IReadOnlyList<string> removeDirs,
@@ -53,6 +79,7 @@ public static class UserPathManager
         var (joined, added) = ApplyPathUpdate(raw, config.UserPathEntries, newDirs);
 
         envKey.SetValue("Path", joined, RegistryValueKind.ExpandString);
+        BroadcastEnvironmentChange();
         config.UserPathEntries = [.. added];
         return added;
     }
@@ -66,6 +93,7 @@ public static class UserPathManager
         var (joined, _) = ApplyPathUpdate(raw, config.UserPathEntries, []);
 
         envKey.SetValue("Path", joined, RegistryValueKind.ExpandString);
+        BroadcastEnvironmentChange();
         config.UserPathEntries.Clear();
     }
 
@@ -119,6 +147,7 @@ public static class UserPathManager
         var raw = envKey.GetValue("Path", string.Empty, RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? string.Empty;
         var (joined, added) = ApplyPathUpdate(raw, removeDirs, addDirs);
         envKey.SetValue("Path", joined, RegistryValueKind.ExpandString);
+        BroadcastEnvironmentChange();
 
         var removeKeySet = removeDirs.Select(TerminalLauncher.NormPathKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
         config.UserPathEntries.RemoveAll(e => removeKeySet.Contains(TerminalLauncher.NormPathKey(e)));

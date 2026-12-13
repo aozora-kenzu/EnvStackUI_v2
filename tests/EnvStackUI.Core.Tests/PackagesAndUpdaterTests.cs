@@ -1,6 +1,8 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Net;
 using System.Text;
+using EnvStackUI.Core.Config;
 using EnvStackUI.Core.Packages;
 using EnvStackUI.Core.Updates;
 
@@ -152,6 +154,82 @@ public sealed class PackagesAndUpdaterTests
         Assert.True(File.Exists(backup));
         Assert.Equal(2048, new FileInfo(fileA).Length);
         Assert.Equal(1024, new FileInfo(backup).Length);
+    }
+
+    [Fact]
+    public async Task GitHubUpdateService_DownloadAndStageUpdate_IsFailClosedOnMissingOrBadChecksum()
+    {
+        using var tmp = new TestTempRoot();
+        var validPe = new byte[1_050_000];
+        validPe[0] = (byte)'M';
+        validPe[1] = (byte)'Z';
+        var pePath = Path.Combine(tmp.RootDir, "ref.exe");
+        File.WriteAllBytes(pePath, validPe);
+        var validHash = GitHubUpdateService.ComputeSha256File(pePath);
+
+        const string binUrl = "https://example.test/EnvStackUI.exe";
+        const string csOkUrl = "https://example.test/EnvStackUI.exe.sha256";
+        const string csMissingUrl = "https://example.test/missing.sha256";
+        const string csWrongUrl = "https://example.test/wrong.sha256";
+
+        using var http = new HttpClient(new StubHttpHandler(req =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url == binUrl)
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(validPe) };
+            if (url == csOkUrl)
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{validHash}  EnvStackUI.exe\n") };
+            if (url == csWrongUrl)
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{new string('0', 64)}  EnvStackUI.exe\n") };
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }));
+
+        var updater = new GitHubUpdateService(http);
+        var stagedExpected = Path.Combine(tmp.Paths.TmpUpdates, "EnvStackUI.new.exe");
+
+        // 1. Checksum URL kosong -> tolak (fail-closed)
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            updater.DownloadAndStageUpdateAsync(tmp.Paths, binUrl, "EnvStackUI.exe", checksumUrl: null));
+        Assert.False(File.Exists(stagedExpected));
+
+        // 2. Checksum URL 404 -> tolak & bersihkan binary parsial
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            updater.DownloadAndStageUpdateAsync(tmp.Paths, binUrl, "EnvStackUI.exe", csMissingUrl));
+        Assert.False(File.Exists(stagedExpected));
+
+        // 3. Checksum tidak cocok -> tolak & bersihkan binary
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            updater.DownloadAndStageUpdateAsync(tmp.Paths, binUrl, "EnvStackUI.exe", csWrongUrl));
+        Assert.False(File.Exists(stagedExpected));
+
+        // 4. Checksum valid + PE valid -> sukses
+        var staged = await updater.DownloadAndStageUpdateAsync(tmp.Paths, binUrl, "EnvStackUI.exe", csOkUrl);
+        Assert.Equal(stagedExpected, staged);
+        Assert.True(File.Exists(staged));
+    }
+
+    [Fact]
+    public async Task PackageInstaller_InstallCustomArchive_CopiesLocalAdminerPhpDirectly()
+    {
+        using var tmp = new TestTempRoot();
+        var cfg = ConfigStore.LoadConfig(tmp.Paths);
+        var localPhp = Path.Combine(tmp.RootDir, "adminer-5.2.0.php");
+        File.WriteAllText(localPhp, "<?php echo 'adminer-ok';");
+
+        var installer = new PackageInstaller(new PackageCatalogService());
+        var resultDir = await installer.InstallCustomArchiveAsync(
+            tmp.Paths, cfg, "adminer", "5.2.0", localPhp, isLocalFile: true);
+
+        Assert.Equal(tmp.Paths.UsrAdminer, resultDir);
+        Assert.Equal("<?php echo 'adminer-ok';", File.ReadAllText(Path.Combine(tmp.Paths.UsrAdminer, "index.php")));
+        Assert.True(File.Exists(Path.Combine(tmp.Paths.UsrAdminer, "adminer.css")));
+        Assert.True(File.Exists(Path.Combine(tmp.Paths.UsrAdminer, "adminer-plugins.php")));
+    }
+
+    private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(handler(request));
     }
 
     private static void WriteZipEntry(ZipArchive archive, string entryName, string content)

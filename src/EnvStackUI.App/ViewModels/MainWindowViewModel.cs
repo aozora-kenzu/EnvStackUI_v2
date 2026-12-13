@@ -32,7 +32,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private WwwWatcher? _wwwWatcher;
     private readonly Timer _logsRefreshTimer;
     private readonly object _stateLock = new();
+    private readonly HashSet<string> _busyServices = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSelectionHandlers;
+    private bool _suppressLogSelectionLoad;
+    private int _isRefreshingLogs;
+    private int _logLoadVersion;
+    private int _shutdownFlag;
+    private int _disposedFlag;
 
     public AppConfig Config { get; private set; }
     public Inventory Inventory { get; private set; }
@@ -268,7 +274,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             DnsStatus = DnsManager.GetStatus(Config.WildcardDnsEnabled, Config.Tld);
             AdminerInstalled = File.Exists(Path.Combine(Paths.UsrAdminer, "index.php"));
 
-            // Perbarui koleksi Services
+            // Perbarui koleksi Services sambil mempertahankan indikator busy untuk service lain yang sedang diproses
             Services.Clear();
             foreach (var st in visibleStatuses)
             {
@@ -283,7 +289,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     Version = st.Version,
                     Source = st.Source,
                     Installed = st.Installed,
-                    LastError = st.LastError
+                    LastError = st.LastError,
+                    IsBusy = _busyServices.Contains(st.Id)
                 };
 
                 if (Inventory.Binaries.TryGetValue(st.Id, out var bins))
@@ -407,9 +414,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
                 if (card.SelectedBinary is not null)
                 {
-                    card.InUserPath =
-                        managedPathSet.Contains(EnvStackUI.Core.Runtime.TerminalLauncher.NormPathKey(card.SelectedBinary.BinDir)) ||
-                        managedPathSet.Contains(EnvStackUI.Core.Runtime.TerminalLauncher.NormPathKey(card.SelectedBinary.RootDir));
+                    card.InUserPath = EnvStackUI.Core.Runtime.TerminalLauncher
+                        .BinDirsForItem(card.SelectedBinary, kind)
+                        .Any(d => managedPathSet.Contains(EnvStackUI.Core.Runtime.TerminalLauncher.NormPathKey(d)));
                 }
 
                 card.PropertyChanged += (_, args) =>
@@ -472,7 +479,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     partial void OnUpdateBannerDismissedChanged(bool value) => NotifyComputedShellProperties();
     partial void OnShowEmptyLogsChanged(bool value) => RefreshLogsUi();
     partial void OnLogFilterChanged(string value) => ApplyLogFilter();
-    partial void OnSelectedLogNameChanged(string value) => LoadSelectedLogTail();
+    partial void OnSelectedLogNameChanged(string value)
+    {
+        if (!_suppressLogSelectionLoad) LoadSelectedLogTail();
+    }
 
     [RelayCommand]
     private void Navigate(string route)
@@ -581,7 +591,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 ShowToast($"Path does not exist: {path}", "err");
                 return;
             }
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -593,7 +603,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -604,48 +614,84 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     // ==================== LIVE LOGS ====================
     public void RefreshLogsUi()
     {
-        var allLogs = LogService.ListLogs(Paths.Logs);
-        var visible = ShowEmptyLogs
-            ? allLogs
-            : allLogs.Where(l => l.Exists && l.SizeBytes > 0).ToList();
+        _ = RefreshLogsUiAsync();
+    }
 
-        VisibleLogTabs.Clear();
-        foreach (var l in visible)
+    private async Task RefreshLogsUiAsync()
+    {
+        if (Interlocked.CompareExchange(ref _isRefreshingLogs, 1, 0) != 0) return;
+        try
         {
-            VisibleLogTabs.Add(new LogTabItemViewModel
+            var logsDir = Paths.Logs;
+            var showEmpty = ShowEmptyLogs;
+            var currentSelected = SelectedLogName;
+            var allLogs = await Task.Run(() => LogService.ListLogs(logsDir));
+            var visible = showEmpty
+                ? allLogs
+                : allLogs.Where(l => l.Exists && l.SizeBytes > 0).ToList();
+
+            var targetSelected = currentSelected;
+            if (visible.Count == 0)
             {
-                Name = l.Name,
-                SizeBytes = l.SizeBytes,
-                Exists = l.Exists,
-                IsSelected = l.Name.Equals(SelectedLogName, StringComparison.OrdinalIgnoreCase)
+                targetSelected = string.Empty;
+            }
+            else if (!visible.Any(l => l.Name.Equals(targetSelected, StringComparison.OrdinalIgnoreCase)))
+            {
+                targetSelected = visible[0].Name;
+            }
+
+            LogTailPayload? tail = string.IsNullOrWhiteSpace(targetSelected)
+                ? null
+                : await Task.Run(() => LogService.ReadLogTail(logsDir, targetSelected, 400));
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                VisibleLogTabs.Clear();
+                foreach (var l in visible)
+                {
+                    VisibleLogTabs.Add(new LogTabItemViewModel
+                    {
+                        Name = l.Name,
+                        SizeBytes = l.SizeBytes,
+                        Exists = l.Exists,
+                        IsSelected = l.Name.Equals(targetSelected, StringComparison.OrdinalIgnoreCase)
+                    });
+                }
+
+                if (!string.Equals(SelectedLogName, targetSelected, StringComparison.OrdinalIgnoreCase))
+                {
+                    _suppressLogSelectionLoad = true;
+                    try { SelectedLogName = targetSelected; }
+                    finally { _suppressLogSelectionLoad = false; }
+                }
+
+                if (tail is null)
+                {
+                    RawLogContent = string.Empty;
+                    FilteredLogContent = string.Empty;
+                    LogTotalLines = 0;
+                    return;
+                }
+
+                RawLogContent = tail.Content;
+                LogTotalLines = tail.TotalLines;
+                ApplyLogFilter();
             });
         }
-
-        if (VisibleLogTabs.Count == 0)
+        catch
         {
-            if (!string.IsNullOrEmpty(SelectedLogName)) SelectedLogName = string.Empty;
-            RawLogContent = string.Empty;
-            FilteredLogContent = string.Empty;
-            LogTotalLines = 0;
-            return;
+            // Abaikan error I/O pembacaan log sementara
         }
-
-        if (!VisibleLogTabs.Any(t => t.Name.Equals(SelectedLogName, StringComparison.OrdinalIgnoreCase)))
+        finally
         {
-            SelectedLogName = VisibleLogTabs[0].Name;
+            Interlocked.Exchange(ref _isRefreshingLogs, 0);
         }
-
-        foreach (var tab in VisibleLogTabs)
-        {
-            tab.IsSelected = tab.Name.Equals(SelectedLogName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        LoadSelectedLogTail();
     }
 
     private void LoadSelectedLogTail()
     {
-        if (string.IsNullOrWhiteSpace(SelectedLogName))
+        var name = SelectedLogName;
+        if (string.IsNullOrWhiteSpace(name))
         {
             RawLogContent = string.Empty;
             FilteredLogContent = string.Empty;
@@ -653,10 +699,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var tail = LogService.ReadLogTail(Paths.Logs, SelectedLogName, 400);
-        RawLogContent = tail.Content;
-        LogTotalLines = tail.TotalLines;
-        ApplyLogFilter();
+        var loadVer = Interlocked.Increment(ref _logLoadVersion);
+        var logsDir = Paths.Logs;
+        _ = Task.Run(() => LogService.ReadLogTail(logsDir, name, 400)).ContinueWith(t =>
+        {
+            if (!t.IsCompletedSuccessfully || loadVer != Volatile.Read(ref _logLoadVersion)) return;
+            var tail = t.Result;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (loadVer != Volatile.Read(ref _logLoadVersion)) return;
+                RawLogContent = tail.Content;
+                LogTotalLines = tail.TotalLines;
+                ApplyLogFilter();
+            });
+        }, TaskScheduler.Default);
     }
 
     private void ApplyLogFilter()
@@ -690,9 +746,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void RefreshLogsManual()
+    private async Task RefreshLogsManualAsync()
     {
-        RefreshLogsUi();
+        await RefreshLogsUiAsync();
         if (!string.IsNullOrEmpty(SelectedLogName))
         {
             ShowToast($"Refreshed {SelectedLogName} ({LogTotalLines} lines).", "info");
@@ -718,12 +774,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void ShutdownAllServices()
     {
+        if (Interlocked.Exchange(ref _shutdownFlag, 1) != 0) return;
         try { DnsManager.Stop(); } catch { }
         try { ServiceManager.StopAll(Paths, Config); } catch { }
     }
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposedFlag, 1) != 0) return;
         _logsRefreshTimer.Dispose();
         _wwwWatcher?.Dispose();
         MailpitPoller.Dispose();

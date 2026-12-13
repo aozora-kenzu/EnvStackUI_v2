@@ -100,7 +100,7 @@ public static class HostsFileManager
         }
 
         var path = customHostsPath ?? HostsPath;
-        var existing = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+        var existing = ReadHostsFileSafe(path);
         var desired = sites.Select(s => s.Domain).ToList();
         var managed = ExtractManagedDomains(existing);
 
@@ -151,5 +151,20 @@ public static class HostsFileManager
         }
 
         return CheckSyncStatus(sites, tld);
+    }
+
+    private static string ReadHostsFileSafe(string path)
+    {
+        if (!File.Exists(path)) return string.Empty;
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return reader.ReadToEnd();
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 }

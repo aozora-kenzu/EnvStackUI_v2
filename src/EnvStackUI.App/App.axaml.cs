@@ -15,6 +15,7 @@ public sealed partial class App : Application
 {
     private TrayIconService? _trayService;
     private MailpitToastWindow? _mailpitToastWindow;
+    private int _quitStarted;
 
     public override void Initialize()
     {
@@ -65,13 +66,22 @@ public sealed partial class App : Application
 
             void QuitApp()
             {
-                Dispatcher.UIThread.Post(() =>
+                if (Interlocked.Exchange(ref _quitStarted, 1) != 0) return;
+
+                Dispatcher.UIThread.Post(async () =>
                 {
                     mainWindow.ForceExit();
+                    mainWindow.Hide();
                     _mailpitToastWindow?.Close();
                     _trayService?.Dispose();
-                    vm.ShutdownAllServices();
-                    vm.Dispose();
+                    _trayService = null;
+
+                    await Task.Run(() =>
+                    {
+                        vm.ShutdownAllServices();
+                        vm.Dispose();
+                    });
+
                     desktop.Shutdown();
                 });
             }

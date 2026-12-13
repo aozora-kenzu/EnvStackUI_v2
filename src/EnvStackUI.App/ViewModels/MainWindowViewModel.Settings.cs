@@ -131,9 +131,17 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
-    private void SaveSettings()
+    private async Task SaveSettingsAsync()
     {
         var oldWww = Paths.ActiveWwwRoot(Config);
+        var oldTld = Config.Tld;
+        var oldAutoVhost = Config.AutoVhost;
+        var oldAutoSsl = Config.AutoSsl;
+        var oldApacheHttp = Config.Ports.ApacheHttp;
+        var oldApacheHttps = Config.Ports.ApacheHttps;
+        var oldNginxHttp = Config.Ports.NginxHttp;
+        var oldNginxHttps = Config.Ports.NginxHttps;
+        var oldPhpCgi = Config.Ports.PhpCgi;
 
         Config.FontScale = PortablePaths.NormalizeFontScale(DraftFontScale);
         Config.WwwRoot = string.IsNullOrWhiteSpace(DraftWwwRoot) ? null : DraftWwwRoot.Trim();
@@ -175,9 +183,25 @@ public sealed partial class MainWindowViewModel
         try { AdminerManager.SyncAdminerThemeIfInstalled(Paths, Config); } catch { }
         ApplyCurrentFontScale();
 
-        if (!string.Equals(oldWww, Paths.ActiveWwwRoot(Config), StringComparison.OrdinalIgnoreCase))
+        var wwwChanged = !string.Equals(oldWww, Paths.ActiveWwwRoot(Config), StringComparison.OrdinalIgnoreCase);
+        if (wwwChanged)
         {
             RestartWwwWatcher();
+        }
+
+        var vhostInputsChanged = wwwChanged
+            || !string.Equals(oldTld, Config.Tld, StringComparison.OrdinalIgnoreCase)
+            || oldAutoVhost != Config.AutoVhost
+            || oldAutoSsl != Config.AutoSsl
+            || oldApacheHttp != Config.Ports.ApacheHttp
+            || oldApacheHttps != Config.Ports.ApacheHttps
+            || oldNginxHttp != Config.Ports.NginxHttp
+            || oldNginxHttps != Config.Ports.NginxHttps
+            || oldPhpCgi != Config.Ports.PhpCgi;
+
+        if (vhostInputsChanged)
+        {
+            try { await Task.Run(SyncVhostsInternal); } catch { }
         }
 
         RefreshAllUiState();
@@ -414,7 +438,7 @@ public sealed partial class MainWindowViewModel
                 var psi = new ProcessStartInfo(currentExe) { UseShellExecute = false };
                 psi.ArgumentList.Add("--wait-pid");
                 psi.ArgumentList.Add(Environment.ProcessId.ToString());
-                Process.Start(psi);
+                using var _ = Process.Start(psi);
             }
             catch (Exception spawnEx)
             {

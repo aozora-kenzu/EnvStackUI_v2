@@ -45,8 +45,11 @@ public static class ElevatedPowerShellRunner
         using var proc = Process.Start(psi)
             ?? throw new InvalidOperationException("Failed to invoke UAC prompt.");
 
-        var stderr = proc.StandardError.ReadToEnd();
+        var outTask = proc.StandardOutput.ReadToEndAsync();
+        var errTask = proc.StandardError.ReadToEndAsync();
         proc.WaitForExit();
+        Task.WhenAll(outTask, errTask).Wait(3000);
+        var stderr = errTask.IsCompletedSuccessfully ? errTask.Result : string.Empty;
 
         string? capturedErr = null;
         if (File.Exists(errPath))

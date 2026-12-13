@@ -162,11 +162,30 @@ public sealed class PackageInstaller
         var is7z = lower.EndsWith(".7z.exe") || lower.EndsWith(".7z");
         var isTarGz = lower.EndsWith(".tar.gz") || lower.EndsWith(".tgz");
         var isPhar = lower.EndsWith(".phar");
+        var isAdminerSingle = kind.Equals("adminer", StringComparison.OrdinalIgnoreCase) && lower.EndsWith(".php");
 
         if (isLocalFile)
         {
             if (!File.Exists(srcTrimmed))
                 throw new FileNotFoundException($"Archive file not found: {srcTrimmed}");
+
+            if (isAdminerSingle)
+            {
+                try
+                {
+                    Directory.CreateDirectory(paths.UsrAdminer);
+                    File.Copy(srcTrimmed, Path.Combine(paths.UsrAdminer, "index.php"), overwrite: true);
+                    AdminerManager.WriteAdminerThemeCss(paths.UsrAdminer, config.FontScale);
+                    AdminerManager.WriteAdminerPluginsPhp(paths.UsrAdminer);
+                    EmitProgress(progressId, "done", 100, 100, 0, 0, null);
+                    return paths.UsrAdminer;
+                }
+                catch (Exception ex)
+                {
+                    EmitProgress(progressId, "error", 0, null, 0, null, ex.Message);
+                    throw;
+                }
+            }
 
             var destDir = Path.Combine(paths.Bin, kind, targetFolder);
             try

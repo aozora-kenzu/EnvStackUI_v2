@@ -181,6 +181,22 @@ public static class TerminalLauncher
         return binDirs.Count == 0 ? current : $"{string.Join(';', binDirs)};{current}";
     }
 
+    /// <summary>
+    /// Menyusun perintah PowerShell agar PATH portable tetap disuntikkan meskipun Windows Terminal (wt.exe)
+    /// sudah terbuka sebagai instance tunggal dan mengabaikan environment proses peluncur.
+    /// </summary>
+    public static string BuildPowerShellPathPrefixCommand(IReadOnlyList<string> binDirs, string banner)
+    {
+        var escapedBanner = banner.Replace("'", "''");
+        if (binDirs.Count == 0)
+        {
+            return $"Write-Host '{escapedBanner}' -ForegroundColor Cyan";
+        }
+
+        var prefix = string.Join(';', binDirs).Replace("'", "''");
+        return $"$env:PATH = '{prefix};' + $env:PATH; Write-Host '{escapedBanner}' -ForegroundColor Cyan";
+    }
+
     public static string? EnsureCliShim(string tmpDir)
     {
         var exe = Environment.ProcessPath;
@@ -217,6 +233,7 @@ public static class TerminalLauncher
 
         var combinedPath = BuildCombinedPath(binDirs);
         const string banner = "EnvStackUI Portable Shell";
+        var psStartupCmd = BuildPowerShellPathPrefixCommand(binDirs, banner);
 
         switch ((profile ?? "wt").ToLowerInvariant())
         {
@@ -233,9 +250,9 @@ public static class TerminalLauncher
                     wtPsi.ArgumentList.Add("powershell.exe");
                     wtPsi.ArgumentList.Add("-NoExit");
                     wtPsi.ArgumentList.Add("-Command");
-                    wtPsi.ArgumentList.Add($"Write-Host '{banner}' -ForegroundColor Cyan");
+                    wtPsi.ArgumentList.Add(psStartupCmd);
                     wtPsi.Environment["PATH"] = combinedPath;
-                    Process.Start(wtPsi);
+                    using var _ = Process.Start(wtPsi);
                     return;
                 }
                 catch
@@ -260,7 +277,7 @@ public static class TerminalLauncher
                     };
                     gbPsi.ArgumentList.Add($"--cd={workDir}");
                     gbPsi.Environment["PATH"] = BuildCombinedPath(gbDirs);
-                    Process.Start(gbPsi);
+                    using var _ = Process.Start(gbPsi);
                     return;
                 }
 
@@ -281,7 +298,7 @@ public static class TerminalLauncher
                     };
                     sysPsi.ArgumentList.Add($"--cd={workDir}");
                     sysPsi.Environment["PATH"] = combinedPath;
-                    Process.Start(sysPsi);
+                    using var _ = Process.Start(sysPsi);
                     return;
                 }
 
@@ -297,7 +314,7 @@ public static class TerminalLauncher
                 cmdPsi.ArgumentList.Add("/K");
                 cmdPsi.ArgumentList.Add($"title {banner}");
                 cmdPsi.Environment["PATH"] = combinedPath;
-                Process.Start(cmdPsi);
+                using (var _ = Process.Start(cmdPsi)) { }
                 return;
 
             default:
@@ -312,7 +329,7 @@ public static class TerminalLauncher
                 psPsi.ArgumentList.Add("-Command");
                 psPsi.ArgumentList.Add($"Write-Host '{banner}' -ForegroundColor Cyan");
                 psPsi.Environment["PATH"] = combinedPath;
-                Process.Start(psPsi);
+                using (var _ = Process.Start(psPsi)) { }
                 return;
         }
     }

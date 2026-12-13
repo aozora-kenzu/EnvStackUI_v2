@@ -2,18 +2,10 @@
 
 <img src="src/EnvStackUI.App/Assets/appicon.png" alt="EnvStackUI Logo" width="96" height="96" />
 
-<h1>EnvStackUI v2 (v2.0.0)</h1>
+<h1>EnvStackUI v2 (v2.0.1)</h1>
 
 <p><strong>100% Portable Windows Local Dev Stack &amp; Multi-Runtime Manager (Apache, Nginx, PHP, MariaDB, PostgreSQL, Redis, Mailpit)</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> &middot; Zero WebView2 Overhead &middot; Styled with Zed-Inspired Layout, GitHub Dark Palette &amp; Ioskeley Mono</p>
-
-<p>
-  <code>v2.0.0</code> &middot;
-  <code>Windows 10/11 x64</code> &middot;
-  <code>.NET 10</code> &middot;
-  <code>Avalonia UI 12.2</code> &middot;
-  <a href="LICENSE"><code>MIT License</code></a>
-</p>
 
 <p>
   <a href="https://github.com/aozora-kenzu/EnvStackUI_v2/actions/workflows/ci.yml"><img src="https://badges.botsec.dev/github/actions/workflow/status/aozora-kenzu/EnvStackUI_v2/ci.yml?logo=githubactions&amp;logoColor=white" alt="CI" /></a>
@@ -92,13 +84,13 @@ Designed with a **Zed.dev-inspired 4-zone workspace**, strict **GitHub Dark** co
 | **Packages** | 13 official online catalogs with 24-hour disk cache, search + smart filter pills (`NTS`/`TS`, `LTS`/`Current`, `Stable`/`Mainline`, `Installed`), live download speed &amp; ETA progress bar, pure-managed `.zip`/`.tar.gz`/`.7z.exe` SFX extraction, and Custom Archive / URL importer |
 | **Logs** | Full-page and collapsible bottom drawer (`Ctrl+J`) live log viewer with per-file tabs, real-time line filtering, `Show empty logs` and `Auto-scroll` toggles, `Clear Log`, and automatic secret redaction |
 | **Settings** | Font scale (`IoskeleyMono`), custom `www` root, System Tray / launch / Mailpit popup toggles, Local TLD &amp; Root CA regeneration, unified HTTP/HTTPS and service port editor, default terminal &amp; DB client paths, GitHub updater repo, and one-click copyable AI MCP JSON snippet |
-| **CLI &amp; MCP** | Single-binary CLI (`status`, `sites`, `link`, `unlink`, `pin`, `logs`, `db list\|create\|delete`) and JSON-RPC 2.0 stdio MCP server (`EnvStackUI.exe mcp`) exposing 6 read/write tools for AI coding agents |
+| **CLI &amp; MCP** | Single-binary CLI (`status`, `sites`, `link`, `unlink`, `pin`, `logs`, `db list\|create\|delete`) and JSON-RPC 2.0 stdio MCP server (`EnvStackUI.exe mcp`) exposing 6 diagnostic tools for AI coding agents |
 
 ---
 
 ## Portable Setup &amp; Directory Layout
 
-Download either standalone `EnvStackUI.exe` or `EnvStackUI-v2.0.0-win-x64-portable.zip` from the [Releases](https://github.com/aozora-kenzu/EnvStackUI_v2/releases) page (verified with their matching `.sha256` files), extract to any writable folder (including USB/external drives), and launch `EnvStackUI.exe`.
+Download either standalone `EnvStackUI.exe` or `EnvStackUI-v2.0.1-win-x64-portable.zip` from the [Releases](https://github.com/aozora-kenzu/EnvStackUI_v2/releases) page (verified with their matching `.sha256` files), extract to any writable folder (including USB/external drives), and launch `EnvStackUI.exe`.
 
 All application configuration, caches, window geometry, logs, and database data directories live strictly inside `data/` alongside `EnvStackUI.exe` — with **zero** Windows Registry writes and **zero** `%AppData%` footprint for application state. Optional Windows integrations (User `PATH`, `hosts` file, Root CA trust, NRPT rule) only run when explicitly triggered by the user.
 
@@ -137,8 +129,8 @@ EnvStackUI.exe link C:\Projects\my-app
 EnvStackUI.exe pin my-app.test 8.3.12
 EnvStackUI.exe logs envstack.log --lines 100
 EnvStackUI.exe db list mysql
-EnvStackUI.exe db create mysql my_app_db
-EnvStackUI.exe db delete mysql my_app_db
+EnvStackUI.exe db create my_app_db mysql
+EnvStackUI.exe db delete my_app_db mysql
 ```
 
 ### MCP Server (`EnvStackUI.exe mcp`)
@@ -156,7 +148,7 @@ Add EnvStackUI to any MCP-compatible AI coding agent (Claude Code, Cursor, Winds
 }
 ```
 
-Exposed MCP tools: `envstack_status`, `envstack_list_sites`, `envstack_list_logs`, `envstack_read_log`, `envstack_list_databases`, and `envstack_create_database`.
+Exposed MCP tools: `envstack_status`, `envstack_list_sites`, `envstack_list_logs`, `envstack_read_log`, `envstack_mailpit_messages`, and `envstack_list_databases`.
 
 ---
 
@@ -198,7 +190,7 @@ EnvStackUI/
 │   ├── EnvStackUI.Core/             # Pure .NET 10 engine: Config, DPAPI, Scanner, Services, DB, Sites, SSL, DNS, Packages, Runtime, Monitoring, CLI, MCP, Updater
 │   └── EnvStackUI.App/              # Avalonia UI 12 MVVM desktop app, GitHub Dark theme, embedded IoskeleyMono, HugeIcon & 52 Hugeicons SVGs
 ├── tests/
-│   └── EnvStackUI.Core.Tests/       # Offline xUnit verification suite (21 tests across config, security, scanner, sites, services, packages, updater, CLI & MCP)
+│   └── EnvStackUI.Core.Tests/       # Offline xUnit verification suite (27 tests across config, security, scanner, sites, services, packages, updater, CLI & MCP)
 ├── scripts/
 │   ├── publish.ps1                  # Self-contained single-file publish + SHA-256 generator
 │   └── generate-icon.ps1            # Custom GitHub Dark multi-size .ico + .png generator

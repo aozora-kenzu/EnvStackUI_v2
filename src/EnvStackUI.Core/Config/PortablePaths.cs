@@ -8,7 +8,7 @@ namespace EnvStackUI.Core.Config;
 /// </summary>
 public sealed class PortablePaths
 {
-    public const string AppVersion = "2.0.0";
+    public const string AppVersion = "2.0.1";
     public const string DefaultGitHubRepo = "aozora-kenzu/EnvStackUI_v2";
 
     public static readonly string[] AllBinaryKinds =

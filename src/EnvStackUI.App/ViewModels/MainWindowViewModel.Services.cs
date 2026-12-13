@@ -192,6 +192,9 @@ public sealed partial class MainWindowViewModel
 
     private void SetServiceBusy(string id, bool busy)
     {
+        if (busy) _busyServices.Add(id);
+        else _busyServices.Remove(id);
+
         var row = Services.FirstOrDefault(s => s.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
         if (row is not null) row.IsBusy = busy;
     }
@@ -424,7 +427,7 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
         catch (Exception ex)
         {

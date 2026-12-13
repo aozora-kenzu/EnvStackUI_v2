@@ -82,9 +82,22 @@ public sealed class MailpitPoller : IDisposable
 
         _ = Task.Run(async () =>
         {
+            const int maxTrackedIds = 500;
             var initialized = false;
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
+            var seenOrder = new Queue<string>();
             (int Unread, int Total)? lastUnread = null;
+
+            bool TrackSeen(string id)
+            {
+                if (!seenIds.Add(id)) return false;
+                seenOrder.Enqueue(id);
+                while (seenOrder.Count > maxTrackedIds)
+                {
+                    seenIds.Remove(seenOrder.Dequeue());
+                }
+                return true;
+            }
 
             while (!ct.IsCancellationRequested)
             {
@@ -97,6 +110,7 @@ public sealed class MailpitPoller : IDisposable
                     {
                         initialized = false;
                         seenIds.Clear();
+                        seenOrder.Clear();
                         lastUnread = null;
                         UnreadChanged?.Invoke(0, 0);
                     }
@@ -120,7 +134,7 @@ public sealed class MailpitPoller : IDisposable
 
                     if (!initialized)
                     {
-                        foreach (var m in messages) seenIds.Add(m.Id);
+                        foreach (var m in messages) TrackSeen(m.Id);
                         initialized = true;
                         continue;
                     }
@@ -128,7 +142,7 @@ public sealed class MailpitPoller : IDisposable
                     MailpitNotification? newest = null;
                     foreach (var m in messages)
                     {
-                        if (seenIds.Add(m.Id) && newest is null)
+                        if (TrackSeen(m.Id) && newest is null)
                         {
                             newest = m;
                         }
