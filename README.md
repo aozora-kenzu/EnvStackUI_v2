@@ -201,12 +201,14 @@ EnvStackUI/
 
 ---
 
-## Support &amp; Links
+## Support & Links
 
-- **Developer:** Aozora Kenzu / AKZ Team (`aozora@botsec.dev`)
+- **Developer:** Aozora Kenzu
+- **Organization:** AKZ Team
+- **Email:** [aozora@botsec.dev](mailto:aozora@botsec.dev)
 - **Website:** [https://botsec.dev](https://botsec.dev)
-- **Telegram:** [https://t.me/AozoraKZ](https://t.me/AozoraKZ)
-- **GitHub:** [https://github.com/aozora-kenzu](https://github.com/aozora-kenzu)
+- **Telegram:** [@AozoraKZ](https://t.me/AozoraKZ)
+- **Repository:** [aozora-kenzu/EnvStackUI_v2](https://github.com/aozora-kenzu/EnvStackUI_v2)
 
 ---
 
